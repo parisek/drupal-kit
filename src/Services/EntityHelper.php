@@ -1672,6 +1672,9 @@ class EntityHelper {
 
   /**
    * Get value from Geo field.
+   *
+   * Reads Geofield items ("lat"/"lon") and Geolocation items ("lat"/"lng").
+   * Both return "lat" and "lng".
    */
   public function getGeoField($entity, $field_name) {
 
@@ -1688,9 +1691,10 @@ class EntityHelper {
       foreach ($field as $item) {
         if ($item) {
           $item = $item->toArray();
+          // Geofield stores the longitude as "lon", Geolocation as "lng".
           $value[] = [
             'lat' => $item['lat'],
-            'lng' => $item['lon'],
+            'lng' => $item['lon'] ?? $item['lng'] ?? NULL,
           ];
         }
       }
