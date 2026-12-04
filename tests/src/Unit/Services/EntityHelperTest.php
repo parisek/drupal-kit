@@ -478,6 +478,54 @@ class EntityHelperTest extends TestCase {
 
   /*
    * ---------------------------------------------------------------
+   * getGeoField: Geofield (lat/lon) and Geolocation (lat/lng) items
+   * ---------------------------------------------------------------
+   */
+
+  /**
+   * Create a mock entity whose field items expose toArray().
+   *
+   * StubFieldItemList holds plain objects, and getGeoField() reads each
+   * item through toArray(), so the geo tests need their own item stub.
+   *
+   * @param array<int, array<string, mixed>> $items
+   *   The property arrays of the field items.
+   */
+  protected function createGeoEntity(array $items): ContentEntityInterface {
+    $list = new StubFieldItemList([]);
+    $list->exchangeArray(array_map(fn (array $values) => new StubArrayFieldItem($values), $items));
+    $entity = $this->createMock(ContentEntityInterface::class);
+    $entity->method('hasField')->willReturnCallback(fn ($name) => $name === 'field_location');
+    $entity->method('get')->willReturn($list);
+    return $entity;
+  }
+
+  /**
+   * @covers ::getGeoField
+   */
+  public function testGetGeoFieldReadsGeofieldLon(): void {
+    $entity = $this->createGeoEntity([['lat' => 50.0755, 'lon' => 14.4378]]);
+    $this->assertSame(['lat' => 50.0755, 'lng' => 14.4378], $this->entityHelper->getGeoField($entity, 'location'));
+  }
+
+  /**
+   * @covers ::getGeoField
+   */
+  public function testGetGeoFieldReadsGeolocationLng(): void {
+    $entity = $this->createGeoEntity([['lat' => '49.0911711', 'lng' => '16.367777']]);
+    $this->assertSame(['lat' => '49.0911711', 'lng' => '16.367777'], $this->entityHelper->getGeoField($entity, 'location'));
+  }
+
+  /**
+   * @covers ::getGeoField
+   */
+  public function testGetGeoFieldWithoutLongitudeReturnsNull(): void {
+    $entity = $this->createGeoEntity([['lat' => 50.0755]]);
+    $this->assertSame(['lat' => 50.0755, 'lng' => NULL], $this->entityHelper->getGeoField($entity, 'location'));
+  }
+
+  /*
+   * ---------------------------------------------------------------
    * Helper: createMockEntityWithDefinitions
    * ---------------------------------------------------------------
    */
@@ -2343,6 +2391,27 @@ class EntityHelperTest extends TestCase {
 }
 
 // phpcs:disable
+/**
+ * A field item stub that returns its properties through toArray().
+ */
+class StubArrayFieldItem {
+
+  /**
+   * @param array<string, mixed> $values
+   *   The item properties.
+   */
+  public function __construct(private array $values) {}
+
+  /**
+   * @return array<string, mixed>
+   *   The item properties.
+   */
+  public function toArray(): array {
+    return $this->values;
+  }
+
+}
+
 /**
  * Minimal stub implementing FieldItemListInterface for unit testing.
  */
