@@ -1691,7 +1691,8 @@ class EntityHelper {
       foreach ($field as $item) {
         if ($item) {
           $item = $item->toArray();
-          // Geofield stores the longitude as "lon", Geolocation as "lng".
+          // Sites call this on Geofield and on Geolocation fields, and the two
+          // modules name the longitude differently.
           $value[] = [
             'lat' => $item['lat'],
             'lng' => $item['lon'] ?? $item['lng'] ?? NULL,
