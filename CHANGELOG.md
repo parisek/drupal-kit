@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [3.7.3] — 2026-12-04
+
 ### Fixed
 
 - **`EntityHelper::getGeoField()` returns `lng` NULL for Geolocation fields** (#187) — the method read only `lon`, the longitude key of a [Geofield](https://www.drupal.org/project/geofield) item. A [Geolocation](https://www.drupal.org/project/geolocation) item stores `lng`, so a direct call on a Geolocation field returned `lng: null` and logged `Undefined array key "lon"` once per item. OPOP calls it for its company map and lost every position after the switch to the kit; its site-local `custom_components` read both keys. The method now reads `lon`, then `lng`, then NULL. The return shape is unchanged. `formatField()` still dispatches only `geofield` to it.
