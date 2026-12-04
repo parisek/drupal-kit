@@ -488,10 +488,10 @@ class EntityHelperTest extends TestCase {
    * StubFieldItemList holds plain objects, and getGeoField() reads each
    * item through toArray(), so the geo tests need their own item stub.
    *
-   * @param array $items
+   * @param array<int, array<string, mixed>> $items
    *   The property arrays of the field items.
    */
-  protected function createGeoEntity(array $items) {
+  protected function createGeoEntity(array $items): ContentEntityInterface {
     $list = new StubFieldItemList([]);
     $list->exchangeArray(array_map(fn (array $values) => new StubArrayFieldItem($values), $items));
     $entity = $this->createMock(ContentEntityInterface::class);
@@ -2396,8 +2396,16 @@ class EntityHelperTest extends TestCase {
  */
 class StubArrayFieldItem {
 
+  /**
+   * @param array<string, mixed> $values
+   *   The item properties.
+   */
   public function __construct(private array $values) {}
 
+  /**
+   * @return array<string, mixed>
+   *   The item properties.
+   */
   public function toArray(): array {
     return $this->values;
   }
