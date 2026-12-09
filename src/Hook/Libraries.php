@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\drupal_kit\Hook;
 
+use Drupal\Core\File\FileUrlGeneratorInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\drupal_kit\Services\ViteManifest;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -16,6 +17,8 @@ class Libraries {
   public function __construct(
     #[Autowire(service: 'drupal_kit.vite_manifest')]
     protected ViteManifest $viteManifest,
+    #[Autowire(service: 'file_url_generator')]
+    protected FileUrlGeneratorInterface $fileUrlGenerator,
   ) {}
 
   /**
@@ -31,6 +34,20 @@ class Libraries {
   #[Hook('library_info_alter')]
   public function libraryInfoAlter(array &$libraries, string $extension): void {
     $this->viteManifest->alterLibraries($libraries, $extension);
+  }
+
+  /**
+   * Implements hook_js_alter().
+   *
+   * Prints each content-hashed Vite entry without Drupal's query string, so
+   * the page and the chunks that import the entry name one URL and the
+   * browser runs the entry once.
+   *
+   * @see \Drupal\drupal_kit\Services\ViteManifest::alterJs()
+   */
+  #[Hook('js_alter')]
+  public function jsAlter(array &$javascript): void {
+    $this->viteManifest->alterJs($javascript, $this->fileUrlGenerator);
   }
 
 }

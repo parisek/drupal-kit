@@ -1,0 +1,5 @@
+name: 'Drupal Kit Vite entry (test fixture)'
+type: module
+description: 'Libraries that opt in to the Vite manifest rewrite, with committed builds.'
+package: 'Drupal Kit tests'
+core_version_requirement: ^11.4

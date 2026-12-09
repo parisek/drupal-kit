@@ -6,6 +6,7 @@ namespace Drupal\drupal_kit\Services;
 
 use Drupal\Core\Extension\ExtensionPathResolver;
 use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupal\Core\File\FileUrlGeneratorInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 
 /**
@@ -32,15 +33,15 @@ use Drupal\Core\Logger\LoggerChannelFactoryInterface;
  * A hashed entry closes it at the root: both references name the same
  * immutable file, so they cannot disagree.
  *
- * WHAT THIS DOES NOT FIX. `JsCollectionRenderer` appends a query to every
- * unaggregated asset unconditionally — `version === -1` only switches from
- * `v=<version>` to the global asset query string, and there is no "no query"
- * option. So `script.<hash>.js?v=…` (the HTML tag) and `script.<hash>.js`
- * (a chunk's own import) remain two module identities, fetched and executed
- * twice. They now carry IDENTICAL content, which is the whole point: the
- * correctness defect is gone, a performance cost remains. The WordPress
- * sibling omits the query and closes both; Drupal offers no equivalent short
- * of bypassing the asset pipeline entirely. Documented in ADR 0002.
+ * THE QUERY STRING. `JsCollectionRenderer` appends a query to every
+ * unaggregated file asset — `version === -1` only switches from `v=<version>`
+ * to the global asset query string, and there is no "no query" option. So
+ * `script.<hash>.js?v=…` (the HTML tag) and `script.<hash>.js` (a chunk's own
+ * import) would stay two module identities, fetched and executed twice.
+ * alterLibraries() therefore marks a rewritten asset whose filename carries a
+ * content hash, and alterJs() turns it into an `external` asset: the renderer
+ * prints an external URL as given, and the aggregator leaves it alone. The
+ * hash makes the query redundant; a file without one keeps it. See ADR 0002.
  *
  * BACKWARDS COMPATIBLE BY CONSTRUCTION. A theme with no manifest at the
  * expected path keeps the path it declared, so this can ship before any
@@ -96,6 +97,14 @@ class ViteManifest {
    */
   public const LIBRARY_PROPERTY = 'vite_entry';
 
+  /**
+   * Asset option that marks a rewritten, content-hashed entry.
+   *
+   * Set by alterLibraries(), read by alterJs(). Core keeps unknown asset
+   * options from the library definition through to hook_js_alter().
+   */
+  public const HASHED_ENTRY_OPTION = 'drupal_kit_vite_hashed_entry';
+
   public function __construct(
     private readonly ExtensionPathResolver $extensionPathResolver,
     private readonly ModuleHandlerInterface $moduleHandler,
@@ -134,10 +143,71 @@ class ViteManifest {
       // first ran second. Rebuilding in place keeps every position.
       $rebuilt = [];
       foreach ($library['js'] as $path => $options) {
-        $rebuilt[$rewrites[(string) $path] ?? $path] = $options;
+        $new = $rewrites[(string) $path] ?? NULL;
+        if ($new !== NULL && $this->isContentHashedEntryFile(\basename($new))) {
+          $options = \is_array($options) ? $options : [];
+          $options[self::HASHED_ENTRY_OPTION] = TRUE;
+        }
+        $rebuilt[$new ?? $path] = $options;
       }
       $library['js'] = $rebuilt;
     }
+  }
+
+  /**
+   * Serves each marked entry by its own URL, with no query string.
+   *
+   * Turning the asset into `external` is what drops the query in every case.
+   * Two flags that look equivalent are not: `preprocessed` drops it in the
+   * renderer, but with JS aggregation on the optimizer copies the flag onto
+   * the asset's group and gives the entry an aggregate URL under
+   * `/sites/…/files/js/` — which the asset controller cannot build, so the
+   * page loses its script. An external asset is never grouped, never
+   * aggregated and printed as given.
+   *
+   * The URL comes from the file URL generator, as core's renderer would make
+   * it for the file: base path, hook_file_url_alter() and all. One difference
+   * remains: core makes a file URL at render time, while this runs in
+   * hook_js_alter(), whose result AssetResolver caches per theme, language
+   * and library set, not per host or base path. A site that serves one
+   * cache to several base paths, or whose hook_file_url_alter() returns a
+   * different URL per request, would see the first request's URL. A
+   * theme's own hook_js_alter() runs after this one and can undo it.
+   *
+   * @param array<string, array<string, mixed>> $javascript
+   *   JS assets, as handed to hook_js_alter().
+   * @param \Drupal\Core\File\FileUrlGeneratorInterface $urls
+   *   The file URL generator.
+   */
+  public function alterJs(array &$javascript, FileUrlGeneratorInterface $urls): void {
+    foreach ($javascript as &$asset) {
+      if (empty($asset[self::HASHED_ENTRY_OPTION]) || ($asset['type'] ?? NULL) !== 'file' || !\is_string($asset['data'] ?? NULL)) {
+        continue;
+      }
+      $asset['type'] = 'external';
+      $asset['data'] = $urls->generateString($asset['data']);
+    }
+    unset($asset);
+  }
+
+  /**
+   * Does the built filename carry a content hash?
+   *
+   * Only then is Drupal's query redundant. Vite can be configured to emit a
+   * fixed name for an entry (`app.js` for `src/main.js`); dropping the query
+   * there would pin a stale file in every cache.
+   *
+   * The rule is timber-kit's, made stricter: a dot-delimited segment of at
+   * least eight base64url characters before an optional `.min` and the `.js`
+   * suffix, which holds at least one character that is not a lowercase
+   * letter. `.min` is optional because minifying is a separate Vite setting.
+   * The extra condition keeps descriptive names (`script.standalone.js`)
+   * out. A real hash made only of lowercase letters is rare and then keeps
+   * the query, which is the safe side.
+   */
+  private function isContentHashedEntryFile(string $file): bool {
+    return \preg_match('/\.([A-Za-z0-9_-]{8,})(?:\.min)?\.js$/', $file, $match) === 1
+      && \preg_match('/[^a-z]/', $match[1]) === 1;
   }
 
   /**

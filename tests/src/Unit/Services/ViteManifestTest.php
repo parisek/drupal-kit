@@ -4,6 +4,7 @@ namespace Drupal\Tests\drupal_kit\Unit\Services;
 
 use Drupal\Core\Extension\ExtensionPathResolver;
 use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupal\Core\File\FileUrlGeneratorInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\drupal_kit\Services\ViteManifest;
@@ -311,7 +312,7 @@ class ViteManifestTest extends TestCase {
     $this->viteRootedAtTmpDir()->alterLibraries($libraries, 'some_theme');
 
     $this->assertSame(
-      ['dist/js/script.BgkTswcn.min.js' => ['preprocess' => FALSE]],
+      ['dist/js/script.BgkTswcn.min.js' => ['preprocess' => FALSE, ViteManifest::HASHED_ENTRY_OPTION => TRUE]],
       $libraries['global']['js'],
     );
   }
@@ -516,7 +517,7 @@ class ViteManifestTest extends TestCase {
 
     $this->viteRootedAtTmpDir()->alterLibraries($libraries, 'some_theme');
 
-    $this->assertSame(['script.BgkTswcn.min.js' => []], $libraries['global']['js']);
+    $this->assertSame(['script.BgkTswcn.min.js' => [ViteManifest::HASHED_ENTRY_OPTION => TRUE]], $libraries['global']['js']);
   }
 
   /**
@@ -545,7 +546,7 @@ class ViteManifestTest extends TestCase {
 
     $this->viteRootedAtTmpDir()->alterLibraries($libraries, 'some_theme');
 
-    $this->assertSame(['dist/js/app.BgkTswcn.min.js' => []], $libraries['global']['js']);
+    $this->assertSame(['dist/js/app.BgkTswcn.min.js' => [ViteManifest::HASHED_ENTRY_OPTION => TRUE]], $libraries['global']['js']);
   }
 
   /**
@@ -579,7 +580,10 @@ class ViteManifestTest extends TestCase {
     $this->viteRootedAtTmpDir()->alterLibraries($libraries, 'some_theme');
 
     $this->assertSame(
-      ['dist/js/script.AAAAAAAA.min.js' => [], 'dist/js/admin.BBBBBBBB.min.js' => ['weight' => 1]],
+      [
+        'dist/js/script.AAAAAAAA.min.js' => [ViteManifest::HASHED_ENTRY_OPTION => TRUE],
+        'dist/js/admin.BBBBBBBB.min.js' => ['weight' => 1, ViteManifest::HASHED_ENTRY_OPTION => TRUE],
+      ],
       $libraries['global']['js'],
     );
   }
@@ -776,7 +780,7 @@ class ViteManifestTest extends TestCase {
 
     $this->viteRootedAtTmpDir()->alterLibraries($libraries, 'some_theme');
 
-    $this->assertSame(['dist/js/script.BgkTswcn.min.js' => []], $libraries['global']['js']);
+    $this->assertSame(['dist/js/script.BgkTswcn.min.js' => [ViteManifest::HASHED_ENTRY_OPTION => TRUE]], $libraries['global']['js']);
   }
 
   /**
@@ -1096,6 +1100,68 @@ class ViteManifestTest extends TestCase {
 
     $libraries = ['global' => ['vite_entry' => TRUE, 'js' => ['dist/js/script.js' => []]]];
     $vite->alterLibraries($libraries, 'drupal_kit');
+  }
+
+  /**
+   * A manifest file without a content hash is rewritten but not marked.
+   *
+   * Its name never changes, so Drupal's query is its only cache-buster.
+   */
+  public function testUnhashedRewriteIsNotMarked(): void {
+    $this->buildDistJs('app.js');
+    $libraries = [
+      'global' => [
+        'vite_entry' => TRUE,
+        'js' => ['dist/js/script.js' => ['preprocess' => FALSE]],
+      ],
+    ];
+
+    $this->viteRootedAtTmpDir()->alterLibraries($libraries, 'some_theme');
+
+    $this->assertSame(['dist/js/app.js' => ['preprocess' => FALSE]], $libraries['global']['js']);
+  }
+
+  /**
+   * A YAML asset with no options parses to NULL; marking it must not fail.
+   */
+  public function testHashedRewriteWithNullOptionsIsMarked(): void {
+    $this->buildDistJs('script.BgkTswcn.js');
+    $libraries = [
+      'global' => [
+        'vite_entry' => TRUE,
+        'js' => ['dist/js/script.js' => NULL],
+      ],
+    ];
+
+    $this->viteRootedAtTmpDir()->alterLibraries($libraries, 'some_theme');
+
+    $this->assertSame(['dist/js/script.BgkTswcn.js' => [ViteManifest::HASHED_ENTRY_OPTION => TRUE]], $libraries['global']['js']);
+  }
+
+  /**
+   * Only a marked file asset changes; everything else passes through.
+   */
+  public function testAlterJsTurnsOnlyMarkedFilesExternal(): void {
+    $urls = $this->createMock(FileUrlGeneratorInterface::class);
+    $urls->method('generateString')->willReturnCallback(static fn (string $uri): string => '/base/' . $uri);
+    $javascript = [
+      'a.Ab12Cd34.js' => ['type' => 'file', 'data' => 'a.Ab12Cd34.js', ViteManifest::HASHED_ENTRY_OPTION => TRUE],
+      'b.js' => ['type' => 'file', 'data' => 'b.js'],
+      'https://cdn.example/c.js' => [
+        'type' => 'external',
+        'data' => 'https://cdn.example/c.js',
+        ViteManifest::HASHED_ENTRY_OPTION => TRUE,
+      ],
+    ];
+    $before = $javascript;
+
+    $this->viteRootedAtTmpDir()->alterJs($javascript, $urls);
+
+    $this->assertSame('external', $javascript['a.Ab12Cd34.js']['type']);
+    $this->assertSame('/base/a.Ab12Cd34.js', $javascript['a.Ab12Cd34.js']['data']);
+    $this->assertSame($before['b.js'], $javascript['b.js']);
+    $this->assertSame($before['https://cdn.example/c.js'], $javascript['https://cdn.example/c.js']);
+    $this->assertSame(array_keys($before), array_keys($javascript));
   }
 
 }
