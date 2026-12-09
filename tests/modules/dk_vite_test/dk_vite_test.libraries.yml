@@ -52,3 +52,13 @@ descriptive:
   vite_entry: true
   js:
     descriptive/script.js: { preprocess: false, attributes: { type: module } }
+
+# A hashed entry with no attributes, between two classic scripts: core would
+# aggregate all three. The kit takes the entry out, which splits the aggregate.
+bare:
+  vite_entry:
+    bare/entry.js: src/js/entry.js
+  js:
+    bare/one.js: {}
+    bare/entry.js: {}
+    bare/two.js: {}

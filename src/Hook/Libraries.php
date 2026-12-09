@@ -6,6 +6,7 @@ namespace Drupal\drupal_kit\Hook;
 
 use Drupal\Core\File\FileUrlGeneratorInterface;
 use Drupal\Core\Hook\Attribute\Hook;
+use Drupal\Core\Hook\Order\Order;
 use Drupal\drupal_kit\Services\ViteManifest;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -43,9 +44,13 @@ class Libraries {
    * the page and the chunks that import the entry name one URL and the
    * browser runs the entry once.
    *
+   * Last among the modules: locale's hook_js_alter() reads Drupal.t() strings
+   * from `file` assets only, so it has to see the entry before it becomes
+   * `external`. Theme alters still run after this one.
+   *
    * @see \Drupal\drupal_kit\Services\ViteManifest::alterJs()
    */
-  #[Hook('js_alter')]
+  #[Hook('js_alter', order: Order::Last)]
   public function jsAlter(array &$javascript): void {
     $this->viteManifest->alterJs($javascript, $this->fileUrlGenerator);
   }

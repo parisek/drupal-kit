@@ -176,4 +176,52 @@ class ViteEntryScriptKernelTest extends KernelTestBase {
     }
   }
 
+  /**
+   * A hashed entry with no attributes leaves the aggregate it was part of.
+   *
+   * Core would concatenate it with the classic scripts around it, where an ES
+   * module's relative imports cannot resolve. The kit prints it on its own;
+   * the aggregate splits in two, and each half still serves its own script.
+   */
+  public function testEntryWithoutAttributesSplitsTheAggregate(): void {
+    $src = array_column($this->scripts('bare', TRUE), 'src');
+
+    $this->assertCount(3, $src);
+    $this->assertSame($this->url('bare/entry.Qr78St90.min.js'), $src[1]);
+
+    $controller = JsAssetController::create($this->container);
+    foreach ([0 => 'dkBareOne', 2 => 'dkBareTwo'] as $index => $marker) {
+      [$path, $queryString] = explode('?', $src[$index], 2);
+      parse_str($queryString, $query);
+      $this->assertSame((string) $index, $query['delta']);
+      $response = $controller->deliver(new Request($query), basename($path));
+
+      $this->assertSame(200, $response->getStatusCode());
+      $content = (string) $response->getContent();
+      $this->assertStringContainsString($marker, $content);
+      $this->assertStringNotContainsString('dkBareEntry', $content);
+    }
+  }
+
+  /**
+   * One cached URL serves every domain of a multi-domain site.
+   *
+   * The URL is made in hook_js_alter(), whose result AssetResolver caches
+   * without the host. It is root-relative, so a request on another domain
+   * gets the same, still correct, path.
+   */
+  #[DataProvider('aggregation')]
+  public function testUrlIsTheSameOnEveryDomain(bool $optimize): void {
+    $stack = $this->container->get('request_stack');
+    $urls = [];
+    foreach (['https://www.example.cz/', 'https://www.example.sk/'] as $host) {
+      $stack->push(Request::create($host));
+      $urls[] = $this->scripts('hashed', $optimize)[0]['src'];
+      $stack->pop();
+    }
+
+    $this->assertSame($this->url('hashed/script.Ab12Cd34.min.js'), $urls[0]);
+    $this->assertSame($urls[0], $urls[1]);
+  }
+
 }
