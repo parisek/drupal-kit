@@ -1,0 +1,1 @@
+window.dkBareOne = 1;

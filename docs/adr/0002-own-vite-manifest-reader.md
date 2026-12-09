@@ -62,19 +62,27 @@ path: the Drupal library rewrite. Weighed against that:
 
 - The correctness defect is closed: a hashed entry means the HTML reference and
   a chunk's own import name the same immutable file.
-- **The double instantiation is not.** `JsCollectionRenderer` appends a query to
-  every unaggregated asset unconditionally — `version === -1` only switches
-  from `v=<version>` to the global asset query string, and there is no "no
-  query" option. So `script.<hash>.js?v=…` and `script.<hash>.js` stay two
-  module identities, fetched and executed twice, now with identical content.
-  The WordPress sibling omits the query and closes both; matching that on
-  Drupal means bypassing the asset pipeline (rendering the tag through
-  `#attached['html_head']`), which is a larger change and is not taken here.
-  **Choosing `drupal/vite` would not have closed it either** — it leaves
-  production assets as files and manages no version.
-- `isContentHashedEntryFile()` from the WordPress sibling is deliberately NOT
-  ported. Its only job there is deciding when to omit the query, and Drupal
-  offers no way to omit it, so the helper would be dead code.
+- **The double instantiation was not, at first.** `JsCollectionRenderer`
+  appends a query to every unaggregated file asset — `version === -1` only
+  switches from `v=<version>` to the global asset query string, and there is
+  no "no query" option. So `script.<hash>.js?v=…` and `script.<hash>.js`
+  stayed two module identities, fetched and executed twice, with identical
+  content. **Amended (#189):** the kit now closes it. `alterLibraries()` marks
+  a rewritten asset whose filename carries a content hash
+  (`isContentHashedEntryFile()`, the WordPress sibling's rule, which now has a
+  job), and a kit `hook_js_alter()` turns the marked asset into `external`
+  with its URL from `file_url_generator`. The renderer prints an external URL
+  as given, and the optimizer never groups or aggregates it. Measured before
+  the fix on arkero (2026-12-09): every page requested the entry twice.
+- `preprocessed => TRUE` looks like the smaller fix and is wrong. It drops
+  the query in the renderer, but with JS aggregation on the optimizer copies
+  the flag onto the asset's group and gives the entry an aggregate URL under
+  `/sites/…/files/js/` that answers 500: the page runs without its script.
+  Sites turn aggregation off locally, so only a test with it on shows this.
+- A library that leaves `preprocess` at TRUE used to have its entry
+  concatenated into a classic-script aggregate, where an ES module's
+  relative imports cannot resolve. A marked entry now always keeps its own
+  URL.
 - A bare key covers a library with one JS asset; more than one needs the map
   form. Picking the asset by comparing its filename to the key's was tried and
   is wrong: Vite names its output from the input map's KEY, so

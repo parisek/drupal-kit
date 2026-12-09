@@ -1,0 +1,64 @@
+# A content-hashed entry, the drupal-base shape.
+hashed:
+  vite_entry: true
+  js:
+    hashed/script.js: { preprocess: false, attributes: { type: module, async: true } }
+
+# The same, with `preprocess` left at its default (TRUE).
+hashed_preprocess:
+  vite_entry: true
+  js:
+    hashed/script.js: { attributes: { type: module } }
+
+# The manifest names a file with no hash: Drupal's query is its only cache-buster.
+unhashed:
+  vite_entry: true
+  js:
+    unhashed/script.js: { preprocess: false, attributes: { type: module } }
+
+# Opted in, but no build: the declared file is kept.
+no_manifest:
+  vite_entry: true
+  js:
+    no_manifest/script.js: { preprocess: false, attributes: { type: module } }
+
+# Not opted in.
+plain:
+  js:
+    plain/plain.js: { preprocess: false }
+
+# Map form: an unmapped asset first, then two entries. Order must hold.
+mapped:
+  vite_entry:
+    mapped/a.js: src/js/a.js
+    mapped/b.js: src/js/b.js
+  js:
+    mapped/first.js: { preprocess: false }
+    mapped/a.js: { preprocess: false, attributes: { type: module } }
+    mapped/b.js: { preprocess: false, attributes: { type: module } }
+
+# Aggregated classic scripts on both sides of the entry: the entry sits
+# between two aggregate groups, so a delta shift would serve the wrong group.
+mixed:
+  vite_entry:
+    mixed/entry.js: src/js/entry.js
+  js:
+    mixed/one.js: {}
+    mixed/entry.js: { attributes: { type: module } }
+    mixed/two.js: {}
+
+# A descriptive name that merely looks like a hash segment.
+descriptive:
+  vite_entry: true
+  js:
+    descriptive/script.js: { preprocess: false, attributes: { type: module } }
+
+# A hashed entry with no attributes, between two classic scripts: core would
+# aggregate all three. The kit takes the entry out, which splits the aggregate.
+bare:
+  vite_entry:
+    bare/entry.js: src/js/entry.js
+  js:
+    bare/one.js: {}
+    bare/entry.js: {}
+    bare/two.js: {}
