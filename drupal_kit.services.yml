@@ -134,6 +134,7 @@ services:
       - "@entity_type.manager"
       - "@module_handler"
       - "@theme_handler"
+      - !service_closure "@config.storage.sync"
   drupal_kit.menu_active_trail_resolver:
     class: Drupal\drupal_kit\Services\MenuActiveTrailResolver
     arguments:

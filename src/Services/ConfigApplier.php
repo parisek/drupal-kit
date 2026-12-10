@@ -6,6 +6,8 @@ namespace Drupal\drupal_kit\Services;
 
 use Drupal\Component\Serialization\Exception\InvalidDataTypeException;
 use Drupal\Component\Serialization\Yaml;
+use Drupal\Component\Uuid\Uuid;
+use Drupal\Core\Config\ConfigException;
 use Drupal\Core\Config\Entity\ConfigEntityInterface;
 use Drupal\Core\Config\Entity\ConfigEntityStorageInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
@@ -33,6 +35,10 @@ use Drupal\Core\Utility\UpdateException;
  *
  * It never deletes anything and it never operates on "everything in the
  * directory" — the caller always supplies the exact list of config names.
+ *
+ * A created config entity takes the uuid of the same name in the sync
+ * storage, when the source file has none (see syncUuid()). Without that,
+ * each environment would create its own uuid and `config/sync` would drift.
  *
  * apply() writes every CREATE and UPDATE entry of its plan, even when the
  * same plan holds an ERROR or REFUSE entry. applySlice() is the
@@ -73,6 +79,7 @@ class ConfigApplier {
     protected readonly EntityTypeManagerInterface $entityTypeManager,
     protected readonly ModuleHandlerInterface $moduleHandler,
     protected readonly ThemeHandlerInterface $themeHandler,
+    protected readonly ?\Closure $syncStorage = NULL,
   ) {}
 
   /**
@@ -472,6 +479,12 @@ class ConfigApplier {
     }
 
     if ($action === self::ACTION_CREATE) {
+      if (!isset($record['uuid'])) {
+        $uuid = $this->syncUuid($name, $storage);
+        if ($uuid !== NULL) {
+          $record = ['uuid' => $uuid] + $record;
+        }
+      }
       $entity = $storage->createFromStorageRecord($record);
       $entity->save();
       return;
@@ -483,6 +496,46 @@ class ConfigApplier {
     }
     $entity = $storage->updateFromStorageRecord($entity, $record);
     $entity->save();
+  }
+
+  /**
+   * Returns the uuid the sync storage holds for a config entity, if usable.
+   *
+   * The whole sync record is not compared with the source: the config name
+   * is the identity, so a sync record with a later label change still gives
+   * its uuid. Every case below returns NULL, and the entity gets a fresh
+   * uuid as before. None of them may throw, because applySlice() has
+   * already written the entries before this one:
+   * - no sync storage, an undefined sync directory or an unreadable file;
+   * - no record of the name, or a record without a valid uuid;
+   * - another entity of the same type holds the uuid, which core refuses
+   *   on save.
+   *
+   * @param string $name
+   *   The config name.
+   * @param \Drupal\Core\Config\Entity\ConfigEntityStorageInterface $storage
+   *   The storage of the entity type of the name.
+   *
+   * @return string|null
+   *   The uuid to reuse, or NULL.
+   */
+  protected function syncUuid(string $name, ConfigEntityStorageInterface $storage): ?string {
+    if ($this->syncStorage === NULL) {
+      return NULL;
+    }
+    try {
+      $sync = ($this->syncStorage)();
+      $record = $sync instanceof StorageInterface ? $sync->read($name) : FALSE;
+    }
+    catch (ConfigException) {
+      return NULL;
+    }
+    $uuid = is_array($record) ? ($record['uuid'] ?? NULL) : NULL;
+    if (!is_string($uuid) || !Uuid::isValid($uuid)) {
+      return NULL;
+    }
+    $holders = $storage->getQuery()->accessCheck(FALSE)->condition('uuid', $uuid)->execute();
+    return $holders === [] ? $uuid : NULL;
   }
 
   /**
