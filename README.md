@@ -125,6 +125,12 @@ Guarantees:
   (see below).
 - **Idempotent.** Safe to run on every deploy; the second run reports
   `SKIP-EXISTS` for everything it already created.
+- **Same UUID as `config/sync`.** A created config entity takes the `uuid` of
+  the same name in the sync directory, so every environment creates it with
+  the UUID the site exported, and `drush config:status` stays clean. A `uuid`
+  in the source file wins. A fresh UUID is used when the sync directory is not
+  defined, holds no `uuid` for the name, or another entity of the same type
+  already holds that UUID. Simple config and updates are not changed.
 
 ### CLI
 
