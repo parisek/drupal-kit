@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [3.7.5] — 2026-12-10
+
 ### Fixed
 
 - **A config entity created by `ConfigApplier` gets the UUID from `config/sync`** (#191) — `applySlice()`, `apply()` and `drush kit:config-apply` created config entities with no `uuid`, so each environment got its own UUID. A site that exports its config then saw a create and a delete in `drush config:status` for each created object, while the rest of the config was equal. A created config entity now takes the `uuid` of the same name in the sync storage (`config.storage.sync`), also when the other values of the sync record differ. A `uuid` in the source file wins. A fresh UUID is used, as before, when the sync directory is not defined or unreadable, when the sync record has no valid `uuid`, or when another entity of the same type already holds it (core refuses a duplicate UUID on save). Updates and simple config do not change. `ConfigApplier` takes the sync storage as a new trailing constructor argument, wired as a service closure so a site without a sync directory still builds the service (container-wired, not public API per RELEASING.md).
