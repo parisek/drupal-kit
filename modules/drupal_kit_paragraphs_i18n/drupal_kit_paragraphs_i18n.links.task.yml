@@ -1,0 +1,5 @@
+drupal_kit_paragraphs_i18n.overview:
+  title: "Paragraphs per language"
+  route_name: drupal_kit_paragraphs_i18n.overview
+  base_route: entity.node.canonical
+  weight: 20

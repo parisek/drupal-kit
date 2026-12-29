@@ -46,7 +46,7 @@ class InterfaceTranslationsKernelTest extends KernelTestBase {
    * so shipping an untagged translation for a word core already translates
    * would overwrite it site-wide on every import.
    */
-  protected const CORE_OWNED = ['Advanced', 'Available', 'Not available'];
+  protected const CORE_OWNED = ['Advanced', 'Available', 'Back', 'Not available', 'Operations'];
 
   /**
    * The declaration resolves to a file that exists.

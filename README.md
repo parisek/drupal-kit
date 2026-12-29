@@ -681,6 +681,40 @@ location ~* ^/(themes|modules)/.+\.php$ {
 }
 ```
 
+## Paragraphs per language (`drupal_kit_paragraphs_i18n`)
+
+The languages of a page share one list of paragraphs, and each language translates the texts in it. This submodule lets one language leave the shared list, while the page stays one node:
+
+| Mode | The language shows |
+| --- | --- |
+| `default` | its translation of the shared paragraphs |
+| `modify` | paragraphs of its own, which start as a copy of what it showed |
+| `source` | what another language of the page shows |
+
+It needs Paragraphs. Enable it, then add these fields to the content type, all translatable:
+
+| Field | Type | Holds |
+| --- | --- | --- |
+| `field_paragraphs_i18n` | Entity reference revisions to Paragraph | the own paragraphs |
+| `field_paragraphs_i18n_type` | List (text): `default`, `modify`, `source` | the mode |
+| `field_paragraphs_i18n_source` | a field whose main property is `value` | the language for `source`; without this field the mode is not offered |
+
+The shared list is `field_paragraphs` and is not translatable. Use the widget "Own paragraphs of a language" for `field_paragraphs_i18n`: the widget of Paragraphs offers no add button in a translation.
+
+An editor with the permission "Switch the paragraphs of a language" gets the tab "Paragraphs per language" on the page. Each switch first shows what changes, then saves a new revision. The way back to `default` empties the own list; the paragraphs stay in the revisions of the page.
+
+The renderer must ask the service which paragraphs to show:
+
+```php
+use Drupal\drupal_kit_paragraphs_i18n\TranslationModes;
+
+$paragraphs = \Drupal::service(TranslationModes::class)->shown($node);
+```
+
+Each paragraph comes in the language to show. In the mode `source` that is not the language of the page, so render what is inside a paragraph in the language of that paragraph too.
+
+Limits: the switch works on the whole list, not on one paragraph. The default language always shows the shared list. A new translation starts with `default`. A language with an unpublished draft cannot switch.
+
 ## Optional integrations
 
 The following modules are optional. When present, `EntityHelper` automatically exposes additional fields and renderers; when absent, those code paths gracefully no-op.

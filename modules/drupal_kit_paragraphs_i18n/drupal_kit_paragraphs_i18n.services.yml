@@ -1,0 +1,5 @@
+services:
+  Drupal\drupal_kit_paragraphs_i18n\TranslationModes:
+    arguments:
+      - "@entity_type.manager"
+  drupal_kit.paragraph_translation_modes: '@Drupal\drupal_kit_paragraphs_i18n\TranslationModes'

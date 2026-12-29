@@ -137,3 +137,99 @@ msgstr "Implementácia Drupalu pre komponent <strong>@template</strong> potrebuj
 
 msgid "Paragraph displays still use the paragraph_component field. Switch each back first: @commands"
 msgstr "Zobrazenia odsekov stále používajú pole paragraph_component. Najprv každé prepnite späť: @commands"
+
+msgid "This content type has no fields for paragraphs per language."
+msgstr "Tento typ obsahu nemá polia pre odseky podľa jazyka."
+
+msgid "This content type does not offer the mode %mode."
+msgstr "Tento typ obsahu neponúka režim %mode."
+
+msgid "This page has no translation in the language %langcode."
+msgstr "Táto stránka nemá preklad v jazyku %langcode."
+
+msgid "The shared paragraphs belong to the default language of the page, so it cannot leave them."
+msgstr "Spoločné odseky patria predvolenému jazyku stránky, preto sa od nich nemôže odpojiť."
+
+msgid "This language has a draft that is not published. Publish it or discard it first, because it holds the old paragraphs."
+msgstr "Tento jazyk má nepublikovaný koncept. Najprv ho publikujte alebo zahoďte, pretože obsahuje pôvodné odseky."
+
+msgid "Only a language that shows the paragraphs of another language has a source."
+msgstr "Zdroj má len jazyk, ktorý zobrazuje odseky iného jazyka."
+
+msgid "Choose another language of this page to take the paragraphs from."
+msgstr "Vyberte iný jazyk tejto stránky, z ktorého sa odseky prevezmú."
+
+msgid "The language %langcode shows the paragraphs of another language itself. Choose that one."
+msgstr "Jazyk %langcode sám zobrazuje odseky iného jazyka. Vyberte ten."
+
+msgid "The language %langcode shows the paragraphs of this language. Switch it first."
+msgstr "Jazyk %langcode zobrazuje odseky tohto jazyka. Najprv prepnite ten."
+
+msgid "The own paragraphs of a language do not allow the paragraph type %type. Allow it in the settings of the field %field."
+msgstr "Vlastné odseky jazyka nepovoľujú typ odseku %type. Povoľte ho v nastavení poľa %field."
+
+msgid "Shared paragraphs (default language)"
+msgstr "Spoločné odseky (predvolený jazyk)"
+
+msgid "Switch"
+msgstr "Prepnúť"
+
+msgid "Shows"
+msgstr "Zobrazuje"
+
+msgid "Paragraphs"
+msgstr "Odseky"
+
+msgid "Own paragraphs"
+msgstr "Vlastné odseky"
+
+msgid "Paragraphs of the language @langcode"
+msgstr "Odseky jazyka @langcode"
+
+msgid "Paragraphs of another language"
+msgstr "Odseky iného jazyka"
+
+msgid "Shared paragraphs"
+msgstr "Spoločné odseky"
+
+msgid "Own paragraphs of a language"
+msgstr "Vlastné odseky jazyka"
+
+msgid "Paragraphs that only one language has. Editors can add and remove them in a translation."
+msgstr "Odseky, ktoré má len jeden jazyk. Editori ich môžu v preklade pridávať a odoberať."
+
+msgid "What the language @language shows"
+msgstr "Čo zobrazuje jazyk @language"
+
+msgid "Take the paragraphs from"
+msgstr "Prevziať odseky z jazyka"
+
+msgid "Show what changes"
+msgstr "Ukázať, čo sa zmení"
+
+msgid "What changes"
+msgstr "Čo sa zmení"
+
+msgid "@language: @from → @to"
+msgstr "@language: @from → @to"
+
+msgid "Copied into the own paragraphs of the language"
+msgstr "Skopíruje sa do vlastných odsekov jazyka"
+
+msgid "No longer shown; they stay in the revisions of the page"
+msgstr "Prestane sa zobrazovať; zostane v revíziách stránky"
+
+msgid "Without a translation: the text of the default language shows, or nothing"
+msgstr "Bez prekladu: zobrazí sa text predvoleného jazyka alebo nič"
+
+msgid "The language already shows this. Choose something else."
+msgstr "Jazyk to už zobrazuje. Vyberte niečo iné."
+
+msgid "Someone changed the page in the meantime. Go back and look at the changes again."
+msgstr "Stránku medzitým niekto zmenil. Vráťte sa a pozrite si zmeny znova."
+
+msgid "Paragraphs of the language @langcode: @mode"
+msgstr "Odseky jazyka @langcode: @mode"
+
+msgid "The paragraphs of the language were switched."
+msgstr "Odseky jazyka boli prepnuté."

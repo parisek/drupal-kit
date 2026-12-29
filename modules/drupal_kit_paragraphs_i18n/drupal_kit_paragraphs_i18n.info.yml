@@ -1,0 +1,13 @@
+name: "Drupal Kit Paragraphs per language"
+type: module
+description: "Lets one language of a page show paragraphs of its own, or those of another language, while the other languages keep the shared ones."
+core_version_requirement: ^11.4
+package: "PORTA"
+
+# A submodule, because drupal_kit does not require Paragraphs. A site opts in
+# by enabling it; the fields of the model belong to the site.
+dependencies:
+  - drupal_kit:drupal_kit
+  - drupal:content_translation
+  - drupal:node
+  - paragraphs:paragraphs

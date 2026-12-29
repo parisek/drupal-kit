@@ -37,6 +37,7 @@
         "drupal/focal_point": "^2.0",
         "drupal/image_effects": "^5.0",
         "drupal/inline_entity_form": "^3.0@RC",
+        "drupal/paragraphs": "^1.18",
         "drupal/scheduler": "^2.3",
         "drupal/webform": "^6.3",
         "drush/drush": "^13.0",

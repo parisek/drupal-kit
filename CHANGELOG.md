@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- **Paragraphs per language** — the new submodule `drupal_kit_paragraphs_i18n` lets one language of a page leave the shared paragraphs. It shows paragraphs of its own (`modify`) or those of another language (`source`), and it can go back (`default`). The page stays one node. The service `TranslationModes` decides what a language shows (`shown()`) and prepares a switch without saving it (`change()`), so a preview and the switch run the same code. The submodule adds a tab with a preview, the permission `switch paragraph translation mode`, and a widget that adds and removes the own paragraphs in a translation. The site adds the fields (`field_paragraphs_i18n`, `_type`, `_source`). Nothing changes until a site enables the submodule.
+
 ## [3.7.5] — 2026-12-10
 
 ### Fixed

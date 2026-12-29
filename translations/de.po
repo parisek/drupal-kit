@@ -137,3 +137,99 @@ msgstr "Die Drupal-Implementierung für die Komponente <strong>@template</strong
 
 msgid "Paragraph displays still use the paragraph_component field. Switch each back first: @commands"
 msgstr "Absatzanzeigen verwenden noch das Feld paragraph_component. Schalten Sie zuerst jede zurück: @commands"
+
+msgid "This content type has no fields for paragraphs per language."
+msgstr "Dieser Inhaltstyp hat keine Felder für Absätze pro Sprache."
+
+msgid "This content type does not offer the mode %mode."
+msgstr "Dieser Inhaltstyp bietet den Modus %mode nicht an."
+
+msgid "This page has no translation in the language %langcode."
+msgstr "Diese Seite hat keine Übersetzung in der Sprache %langcode."
+
+msgid "The shared paragraphs belong to the default language of the page, so it cannot leave them."
+msgstr "Die gemeinsamen Absätze gehören zur Standardsprache der Seite, deshalb kann sie sich nicht von ihnen lösen."
+
+msgid "This language has a draft that is not published. Publish it or discard it first, because it holds the old paragraphs."
+msgstr "Diese Sprache hat einen unveröffentlichten Entwurf. Veröffentlichen oder verwerfen Sie ihn zuerst, denn er enthält die alten Absätze."
+
+msgid "Only a language that shows the paragraphs of another language has a source."
+msgstr "Nur eine Sprache, die die Absätze einer anderen Sprache zeigt, hat eine Quelle."
+
+msgid "Choose another language of this page to take the paragraphs from."
+msgstr "Wählen Sie eine andere Sprache dieser Seite, von der die Absätze übernommen werden."
+
+msgid "The language %langcode shows the paragraphs of another language itself. Choose that one."
+msgstr "Die Sprache %langcode zeigt selbst die Absätze einer anderen Sprache. Wählen Sie diese."
+
+msgid "The language %langcode shows the paragraphs of this language. Switch it first."
+msgstr "Die Sprache %langcode zeigt die Absätze dieser Sprache. Stellen Sie sie zuerst um."
+
+msgid "The own paragraphs of a language do not allow the paragraph type %type. Allow it in the settings of the field %field."
+msgstr "Die eigenen Absätze einer Sprache erlauben den Absatztyp %type nicht. Erlauben Sie ihn in den Einstellungen des Feldes %field."
+
+msgid "Shared paragraphs (default language)"
+msgstr "Gemeinsame Absätze (Standardsprache)"
+
+msgid "Switch"
+msgstr "Umstellen"
+
+msgid "Shows"
+msgstr "Zeigt"
+
+msgid "Paragraphs"
+msgstr "Absätze"
+
+msgid "Own paragraphs"
+msgstr "Eigene Absätze"
+
+msgid "Paragraphs of the language @langcode"
+msgstr "Absätze der Sprache @langcode"
+
+msgid "Paragraphs of another language"
+msgstr "Absätze einer anderen Sprache"
+
+msgid "Shared paragraphs"
+msgstr "Gemeinsame Absätze"
+
+msgid "Own paragraphs of a language"
+msgstr "Eigene Absätze einer Sprache"
+
+msgid "Paragraphs that only one language has. Editors can add and remove them in a translation."
+msgstr "Absätze, die nur eine Sprache hat. Redakteure können sie in einer Übersetzung hinzufügen und entfernen."
+
+msgid "What the language @language shows"
+msgstr "Was die Sprache @language zeigt"
+
+msgid "Take the paragraphs from"
+msgstr "Absätze übernehmen von"
+
+msgid "Show what changes"
+msgstr "Änderungen anzeigen"
+
+msgid "What changes"
+msgstr "Was sich ändert"
+
+msgid "@language: @from → @to"
+msgstr "@language: @from → @to"
+
+msgid "Copied into the own paragraphs of the language"
+msgstr "Wird in die eigenen Absätze der Sprache kopiert"
+
+msgid "No longer shown; they stay in the revisions of the page"
+msgstr "Wird nicht mehr angezeigt; bleibt in den Revisionen der Seite"
+
+msgid "Without a translation: the text of the default language shows, or nothing"
+msgstr "Ohne Übersetzung: Es erscheint der Text der Standardsprache oder nichts"
+
+msgid "The language already shows this. Choose something else."
+msgstr "Die Sprache zeigt das bereits. Wählen Sie etwas anderes."
+
+msgid "Someone changed the page in the meantime. Go back and look at the changes again."
+msgstr "Jemand hat die Seite inzwischen geändert. Gehen Sie zurück und sehen Sie sich die Änderungen erneut an."
+
+msgid "Paragraphs of the language @langcode: @mode"
+msgstr "Absätze der Sprache @langcode: @mode"
+
+msgid "The paragraphs of the language were switched."
+msgstr "Die Absätze der Sprache wurden umgestellt."
