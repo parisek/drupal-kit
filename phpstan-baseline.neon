@@ -3745,12 +3745,6 @@ parameters:
 			path: tests/src/Unit/TwigExtensionTest.php
 
 		-
-			message: '#^Call to an undefined method Drupal\\Core\\StringTranslation\\TranslationInterface\:\:method\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: tests/src/Unit/TwigExtensionTest.php
-
-		-
 			message: '''
 				#^Call to deprecated method isType\(\) of class PHPUnit\\Framework\\Assert\:
 				https\://github\.com/sebastianbergmann/phpunit/issues/6052$#

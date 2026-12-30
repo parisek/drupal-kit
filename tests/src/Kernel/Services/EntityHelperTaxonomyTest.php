@@ -23,6 +23,7 @@ class EntityHelperTaxonomyTest extends EntityHelperKernelTestBase {
     'user',
     'taxonomy',
     'text',
+    'filter',
   ];
 
   /**
