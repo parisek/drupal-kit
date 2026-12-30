@@ -684,6 +684,9 @@ class TwigExtensionTest extends TestCase {
 
           /**
            * Returns the allowed_values setting used to resolve the label.
+           *
+           * @return array<string, string>
+           *   The labels, keyed by option.
            */
           public function getSetting(string $name): array {
             return $name === 'allowed_values'
