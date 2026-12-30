@@ -28,4 +28,14 @@ final class ParagraphsI18nHooks {
     }
   }
 
+  /**
+   * Implements hook_ENTITY_TYPE_presave() for nodes.
+   */
+  #[Hook('node_presave')]
+  public function nodePresave(NodeInterface $node): void {
+    if (!$node->isSyncing()) {
+      $this->modes->resetLostSources($node);
+    }
+  }
+
 }

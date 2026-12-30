@@ -3,6 +3,7 @@
 namespace Drupal\Tests\drupal_kit\Kernel;
 
 use Drupal\Component\Gettext\PoStreamReader;
+use Drupal\Component\Serialization\Yaml;
 use Drupal\Core\Extension\ExtensionPathResolver;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\drupal_kit\Hook\LocaleTranslations;
@@ -265,6 +266,18 @@ class InterfaceTranslationsKernelTest extends KernelTestBase {
         continue;
       }
       $strings += $this->extractStrings(file_get_contents($file->getPathname()));
+    }
+
+    // The titles of pages and tabs are translatable too.
+    foreach (['', '/modules/*'] as $directory) {
+      foreach (glob($path . $directory . '/*.{routing,links.task}.yml', GLOB_BRACE) ?: [] as $file) {
+        foreach (Yaml::decode((string) file_get_contents($file)) as $definition) {
+          $title = $definition['title'] ?? $definition['defaults']['_title'] ?? NULL;
+          if (is_string($title)) {
+            $strings[$this->key($title, '')] = $title;
+          }
+        }
+      }
     }
 
     return array_diff($strings, self::CORE_OWNED);

@@ -32,11 +32,21 @@ final class ModeOverview extends ControllerBase {
 
   /**
    * Allows the page where a language can leave the shared paragraphs.
+   *
+   * A user can have the right to edit only some of the languages.
    */
   public function access(NodeInterface $node, AccountInterface $account): AccessResultInterface {
-    return AccessResult::allowedIf($this->modes->supports($node) && count($node->getTranslationLanguages()) > 1)
+    $languages = array_keys($node->getTranslationLanguages());
+    $update = AccessResult::neutral();
+    foreach ($languages as $langcode) {
+      $one = $node->getTranslation($langcode)->access('update', $account, TRUE);
+      $update = AccessResult::allowedIf($update->isAllowed() || $one->isAllowed())
+        ->addCacheableDependency($update)
+        ->addCacheableDependency($one);
+    }
+    return AccessResult::allowedIf($this->modes->supports($node) && count($languages) > 1)
       ->addCacheableDependency($node)
-      ->andIf($node->access('update', $account, TRUE));
+      ->andIf($update);
   }
 
   /**
@@ -57,12 +67,24 @@ final class ModeOverview extends ControllerBase {
           ? $this->t('Shared paragraphs (default language)')
           : self::label($this->modes->mode($translation), $this->modes->source($translation)),
         count($this->modes->shown($translation)),
-        ['data' => ['#type' => 'link', '#title' => $this->t('Switch'), '#url' => $link, '#access' => $link->access()]],
+        [
+          'data' => [
+            '#type' => 'link',
+            '#title' => $this->t('Switch paragraphs'),
+            '#url' => $link,
+            '#access' => $link->access(),
+          ],
+        ],
       ];
     }
     return [
       '#type' => 'table',
-      '#header' => [$this->t('Language'), $this->t('Shows'), $this->t('Paragraphs'), $this->t('Operations')],
+      '#header' => [
+        $this->t('Language'),
+        $this->t('What it shows'),
+        $this->t('Number of paragraphs'),
+        $this->t('Operations'),
+      ],
       '#rows' => $rows,
       '#cache' => ['tags' => $node->getCacheTags(), 'contexts' => ['user']],
     ];

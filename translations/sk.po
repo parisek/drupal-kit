@@ -171,14 +171,14 @@ msgstr "Vlastné odseky jazyka nepovoľujú typ odseku %type. Povoľte ho v nast
 msgid "Shared paragraphs (default language)"
 msgstr "Spoločné odseky (predvolený jazyk)"
 
-msgid "Switch"
-msgstr "Prepnúť"
+msgid "Switch paragraphs"
+msgstr "Prepnúť odseky"
 
-msgid "Shows"
-msgstr "Zobrazuje"
+msgid "What it shows"
+msgstr "Čo zobrazuje"
 
-msgid "Paragraphs"
-msgstr "Odseky"
+msgid "Number of paragraphs"
+msgstr "Počet odsekov"
 
 msgid "Own paragraphs"
 msgstr "Vlastné odseky"
@@ -233,3 +233,15 @@ msgstr "Odseky jazyka @langcode: @mode"
 
 msgid "The paragraphs of the language were switched."
 msgstr "Odseky jazyka boli prepnuté."
+
+msgid "Paragraphs per language"
+msgstr "Odseky podľa jazyka"
+
+msgid "Paragraphs of a language"
+msgstr "Odseky jazyka"
+
+msgid "Menu locations"
+msgstr "Umiestnenia menu"
+
+msgid "Locations"
+msgstr "Umiestnenia"

@@ -135,8 +135,9 @@ final class TranslationModes {
    *
    * @return list<\Drupal\paragraphs\ParagraphInterface>
    *   The paragraphs of the top level, also the unpublished ones. A paragraph
-   *   without a translation is left out. With TranslationModes::TAKE they are
-   *   in the other language, and so must be the paragraphs inside them.
+   *   without a translation is left out, unless its type has no translations:
+   *   that one shows as it is. Show what is inside a paragraph in the language
+   *   of source(), or in the one of the page when that is NULL.
    */
   public function shown(NodeInterface $translation): array {
     $shown = $this->shownList($translation);
@@ -172,13 +173,14 @@ final class TranslationModes {
     }
 
     $copied = $untranslated = [];
-    $dropped = $from === self::MODIFY ? self::items($translation, self::OWN) : [];
+    // Also a list that the language does not show now: the switch empties it.
+    $dropped = self::items($translation, self::OWN);
     if ($mode === self::MODIFY) {
       $shown = $this->shownList($translation);
       $copied = self::translated($shown['paragraphs'], $shown['langcode']);
       $this->checkTypes($translation, $copied);
       $untranslated = self::missing($shown['paragraphs'], $shown['langcode']);
-      $translation->set(self::OWN, array_map(fn (ParagraphInterface $paragraph) => $this->copy($paragraph, $langcode), $copied));
+      $translation->set(self::OWN, array_map(fn (ParagraphInterface $paragraph) => $this->copy($paragraph, $shown['langcode'], $langcode), $copied));
     }
     else {
       $translation->set(self::OWN, []);
@@ -206,6 +208,20 @@ final class TranslationModes {
     $translation->set(self::MODE, self::SHARE)->set(self::OWN, []);
     if ($translation->hasField(self::SOURCE)) {
       $translation->set(self::SOURCE, NULL);
+    }
+  }
+
+  /**
+   * Links the languages again whose source is not a language of the page.
+   *
+   * Without this they would take from it again when someone adds it back.
+   */
+  public function resetLostSources(NodeInterface $node): void {
+    foreach (array_keys($node->getTranslationLanguages()) as $langcode) {
+      $translation = $node->getTranslation($langcode);
+      if ($this->mode($translation) === self::TAKE && $this->source($translation) === NULL) {
+        $this->reset($translation);
+      }
     }
   }
 
@@ -314,8 +330,15 @@ final class TranslationModes {
 
   /**
    * Copies a paragraph and everything in it into one language.
+   *
+   * @param \Drupal\paragraphs\ParagraphInterface $paragraph
+   *   The paragraph, in the language to copy from when it has that one.
+   * @param string $from
+   *   The language to copy from.
+   * @param string $langcode
+   *   The language of the copy.
    */
-  private function copy(ParagraphInterface $paragraph, string $langcode): ParagraphInterface {
+  private function copy(ParagraphInterface $paragraph, string $from, string $langcode): ParagraphInterface {
     $copy = $this->entityTypeManager->getStorage('paragraph')->create([
       'type' => $paragraph->bundle(),
       'langcode' => $langcode,
@@ -328,14 +351,16 @@ final class TranslationModes {
         continue;
       }
       $copy->set($name, self::holdsParagraphs($paragraph, $name)
-        ? array_map(fn (ParagraphInterface $child) => $this->copy($child, $langcode), self::translated(self::items($paragraph, $name), $paragraph->language()->getId()))
+        ? array_map(fn (ParagraphInterface $child) => $this->copy($child, $from, $langcode), self::translated(self::items($paragraph, $name), $from))
         : $paragraph->get($name)->getValue());
     }
     return $copy;
   }
 
   /**
-   * Returns the paragraphs that have a translation, in that language.
+   * Returns the paragraphs that a language can show, in that language.
+   *
+   * A type without translations has one text for all languages, so it stays.
    *
    * @param list<\Drupal\paragraphs\ParagraphInterface> $paragraphs
    *   The paragraphs.
@@ -343,13 +368,16 @@ final class TranslationModes {
    *   The language.
    *
    * @return list<\Drupal\paragraphs\ParagraphInterface>
-   *   The translations.
+   *   The translations, and the paragraphs that cannot have one.
    */
   private static function translated(array $paragraphs, string $langcode): array {
     $translated = [];
     foreach ($paragraphs as $paragraph) {
       if ($paragraph->hasTranslation($langcode)) {
         $translated[] = $paragraph->getTranslation($langcode);
+      }
+      elseif (!$paragraph->isTranslatable()) {
+        $translated[] = $paragraph;
       }
     }
     return $translated;
@@ -369,7 +397,7 @@ final class TranslationModes {
   private static function missing(array $paragraphs, string $langcode): array {
     $missing = [];
     foreach ($paragraphs as $paragraph) {
-      $missing = $paragraph->hasTranslation($langcode)
+      $missing = $paragraph->hasTranslation($langcode) || !$paragraph->isTranslatable()
         ? [...$missing, ...self::missing(self::children($paragraph), $langcode)]
         : [...$missing, $paragraph];
     }
@@ -394,11 +422,12 @@ final class TranslationModes {
   private static function untranslated(array $paragraphs, string $langcode): array {
     $found = [];
     foreach ($paragraphs as $paragraph) {
-      if (!$paragraph->hasTranslation($langcode)) {
+      $translatable = $paragraph->isTranslatable();
+      if ($translatable && !$paragraph->hasTranslation($langcode)) {
         $found[] = $paragraph;
         continue;
       }
-      if (self::hasSameTexts($paragraph->getUntranslated(), $paragraph->getTranslation($langcode))) {
+      if ($translatable && self::hasSameTexts($paragraph->getUntranslated(), $paragraph->getTranslation($langcode))) {
         $found[] = $paragraph;
       }
       $found = [...$found, ...self::untranslated(self::children($paragraph), $langcode)];

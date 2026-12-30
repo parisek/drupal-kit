@@ -171,14 +171,14 @@ msgstr "Vlastní odstavce jazyka nepovolují typ odstavce %type. Povolte ho v na
 msgid "Shared paragraphs (default language)"
 msgstr "Společné odstavce (výchozí jazyk)"
 
-msgid "Switch"
-msgstr "Přepnout"
+msgid "Switch paragraphs"
+msgstr "Přepnout odstavce"
 
-msgid "Shows"
-msgstr "Zobrazuje"
+msgid "What it shows"
+msgstr "Co zobrazuje"
 
-msgid "Paragraphs"
-msgstr "Odstavce"
+msgid "Number of paragraphs"
+msgstr "Počet odstavců"
 
 msgid "Own paragraphs"
 msgstr "Vlastní odstavce"
@@ -233,3 +233,15 @@ msgstr "Odstavce jazyka @langcode: @mode"
 
 msgid "The paragraphs of the language were switched."
 msgstr "Odstavce jazyka byly přepnuty."
+
+msgid "Paragraphs per language"
+msgstr "Odstavce podle jazyka"
+
+msgid "Paragraphs of a language"
+msgstr "Odstavce jazyka"
+
+msgid "Menu locations"
+msgstr "Umístění menu"
+
+msgid "Locations"
+msgstr "Umístění"

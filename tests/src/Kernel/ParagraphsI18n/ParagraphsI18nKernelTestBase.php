@@ -94,19 +94,21 @@ abstract class ParagraphsI18nKernelTestBase extends KernelTestBase {
   /**
    * Adds a field to a bundle.
    */
-  private function addField(string $entity_type, string $bundle, string $name, string $type, bool $translatable): void {
+  protected function addField(string $entity_type, string $bundle, string $name, string $type, bool $translatable): void {
     $settings = match ($type) {
       'entity_reference_revisions' => ['target_type' => 'paragraph'],
       'list_string' => ['allowed_values' => ['default' => 'Default', 'modify' => 'Own', 'source' => 'Other language']],
       default => [],
     };
-    FieldStorageConfig::create([
-      'field_name' => $name,
-      'entity_type' => $entity_type,
-      'type' => $type,
-      'cardinality' => $type === 'entity_reference_revisions' ? -1 : 1,
-      'settings' => $settings,
-    ])->save();
+    if (FieldStorageConfig::loadByName($entity_type, $name) === NULL) {
+      FieldStorageConfig::create([
+        'field_name' => $name,
+        'entity_type' => $entity_type,
+        'type' => $type,
+        'cardinality' => $type === 'entity_reference_revisions' ? -1 : 1,
+        'settings' => $settings,
+      ])->save();
+    }
     FieldConfig::create([
       'field_name' => $name,
       'entity_type' => $entity_type,
@@ -182,8 +184,8 @@ abstract class ParagraphsI18nKernelTestBase extends KernelTestBase {
         $collect(array_map(static fn (ParagraphInterface $child) => $child->hasTranslation($language) ? $child->getTranslation($language) : $child, $children), $language);
       }
     };
-    $shown = $this->modes->shown($node->getTranslation($langcode));
-    $collect($shown, $shown === [] ? $langcode : $shown[0]->language()->getId());
+    $translation = $node->getTranslation($langcode);
+    $collect($this->modes->shown($translation), $this->modes->source($translation) ?? $langcode);
     return $texts;
   }
 

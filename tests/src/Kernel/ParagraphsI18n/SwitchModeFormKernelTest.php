@@ -9,9 +9,15 @@ use Drupal\Core\Form\FormState;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Url;
+use Drupal\drupal_kit_paragraphs_i18n\Controller\ModeOverview;
 use Drupal\drupal_kit_paragraphs_i18n\Form\SwitchModeForm;
+use Drupal\drupal_kit_paragraphs_i18n\Plugin\Field\FieldWidget\OwnParagraphsWidget;
 use Drupal\drupal_kit_paragraphs_i18n\TranslationModes;
+use Drupal\field\Entity\FieldConfig;
+use Drupal\node\Entity\Node;
 use Drupal\node\NodeInterface;
+use Drupal\paragraphs\Entity\Paragraph;
+use Drupal\Tests\content_moderation\Traits\ContentModerationTestTrait;
 use Drupal\user\UserInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -23,7 +29,10 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[RunTestsInSeparateProcesses]
 final class SwitchModeFormKernelTest extends ParagraphsI18nKernelTestBase {
 
+  use ContentModerationTestTrait;
+
   private const EDITOR = ['access content', 'edit any page content'];
+  private const CS = ['Úvod', 'Vnořený'];
 
   /**
    * The user who may switch.
@@ -46,6 +55,30 @@ final class SwitchModeFormKernelTest extends ParagraphsI18nKernelTestBase {
     $node = $this->createPage();
     $this->assertAccess([TRUE, TRUE, FALSE], $node, $this->editor);
     $this->assertAccess([FALSE, FALSE, FALSE], $node, $this->createUser(['access content'], 'reader'));
+    // One language gives nothing to switch, and neither does a type without
+    // the fields.
+    foreach (['de', 'at'] as $langcode) {
+      $node->removeTranslation($langcode);
+    }
+    $overview = ModeOverview::create($this->container);
+    $this->assertFalse($overview->access($this->saveRevision($node), $this->editor)->isAllowed());
+    $plain = Node::create(['type' => 'plain', 'langcode' => 'cs', 'title' => 'X']);
+    $plain->addTranslation('de', ['title' => 'X']);
+    $plain->save();
+    $this->assertFalse($overview->access($plain, $this->editor)->isAllowed());
+  }
+
+  /**
+   * Who may edit only one language gets the list in every language.
+   */
+  public function testAccessToOneLanguage(): void {
+    $this->enableModules(['drupal_kit_paragraphs_i18n_test']);
+    $node = $this->createPage();
+    $this->container->get('state')->set('drupal_kit_paragraphs_i18n_test.denied', ['cs', 'at']);
+    $this->assertAccess([TRUE, TRUE, FALSE], $node, $this->editor);
+    $this->container->get('state')->set('drupal_kit_paragraphs_i18n_test.denied', ['cs', 'de', 'at']);
+    $this->container->get('entity_type.manager')->getAccessControlHandler('node')->resetCache();
+    $this->assertAccess([FALSE, FALSE, FALSE], $node, $this->editor);
   }
 
   /**
@@ -60,6 +93,9 @@ final class SwitchModeFormKernelTest extends ParagraphsI18nKernelTestBase {
     $this->assertStringContainsString('Paragraphs of the language de', $html);
     $this->assertStringContainsString('/node/' . $node->id() . '/paragraph-languages/de', $html);
     $this->assertStringNotContainsString('/node/' . $node->id() . '/paragraph-languages/cs', $html);
+    $build = ModeOverview::create($this->container)->build($node);
+    $this->assertSame($node->getCacheTags(), $build['#cache']['tags']);
+    $this->assertSame(['user'], $build['#cache']['contexts']);
   }
 
   /**
@@ -73,15 +109,12 @@ final class SwitchModeFormKernelTest extends ParagraphsI18nKernelTestBase {
     $node = $this->createPage();
     $state = $this->submit($node, new FormState(), 'Show what changes', ['mode' => TranslationModes::MODIFY]);
     $this->assertSame([], $state->getErrors());
-    // A programmed form does not go on to the next step by itself.
-    $next = new FormState();
-    $next->setStorage($state->getStorage())->addBuildInfo('args', [$node, 'de']);
-    $form = $this->container->get('form_builder')->buildForm(SwitchModeForm::class, $next);
+    $form = $this->preview($node, $state);
     $this->assertCount(2, $form['copied']['#items']);
     $this->assertStringContainsString('Einleitung', $form['copied']['#items'][0]);
     $this->assertSame($node->getRevisionId(), $this->reload($node)->getRevisionId());
 
-    $state = $this->submit($node, $state, 'Switch', []);
+    $state = $this->submit($node, $state, 'Switch paragraphs', []);
     $this->assertSame([], $state->getErrors());
     $saved = $this->reload($node);
     $this->assertNotSame($node->getRevisionId(), $saved->getRevisionId());
@@ -112,9 +145,89 @@ final class SwitchModeFormKernelTest extends ParagraphsI18nKernelTestBase {
     $node = $this->createPage();
     $state = $this->submit($node, new FormState(), 'Show what changes', ['mode' => TranslationModes::MODIFY]);
     $changed = $this->saveRevision($node->setTitle('Jiná'));
-    $state = $this->submit($changed, $state, 'Switch', []);
+    $state = $this->submit($changed, $state, 'Switch paragraphs', []);
     $this->assertNotSame([], $state->getErrors());
     $this->assertSame(TranslationModes::SHARE, $this->modes->mode($this->reload($node)->getTranslation('de')));
+  }
+
+  /**
+   * The preview is of one state, also when a save makes no new revision.
+   */
+  public function testChangeWithoutNewRevision(): void {
+    $node = $this->createPage();
+    $node = $this->saveRevision($this->modes->change($node, 'de', TranslationModes::MODIFY)->node);
+    $state = $this->submit($node, new FormState(), 'Show what changes', ['mode' => TranslationModes::SHARE]);
+    $own = $node->getTranslation('de')->get(TranslationModes::OWN)->referencedEntities();
+    $new = Paragraph::create(['type' => 'text', 'langcode' => 'de', 'field_text' => 'Drei']);
+    $node->getTranslation('de')->set(TranslationModes::OWN, [...$own, $new])->save();
+    $node = $this->reload($node);
+    $state = $this->submit($node, $state, 'Switch paragraphs', []);
+    $this->assertNotSame([], $state->getErrors());
+    $this->assertSame(TranslationModes::MODIFY, $this->modes->mode($this->reload($node)->getTranslation('de')));
+  }
+
+  /**
+   * The preview names what goes, and only the type of a hidden paragraph.
+   */
+  public function testPreviewLists(): void {
+    $this->container->get('entity_display.repository')->getFormDisplay('paragraph', 'text')
+      ->setComponent('field_text', ['type' => 'string_textfield'])
+      ->save();
+    $node = $this->createPage();
+    $node = $this->saveRevision($this->modes->change($node, 'de', TranslationModes::MODIFY)->node);
+    $own = $this->modes->shown($node->getTranslation('de'))[0];
+    $this->assertInstanceOf(Paragraph::class, $own);
+    $own->setUnpublished()->save();
+    [$text] = $node->get(TranslationModes::SHARED)->referencedEntities();
+    $text->removeTranslation('de');
+    $text->save();
+    $node = $this->reload($node);
+    $state = $this->submit($node, new FormState(), 'Show what changes', ['mode' => TranslationModes::SHARE]);
+    $this->assertSame([], $state->getErrors());
+    $form = $this->preview($node, $state);
+    $this->assertSame('Text', $form['dropped']['#items'][0]);
+    $this->assertCount(2, $form['dropped']['#items']);
+    $this->assertSame(['Text: Úvod'], $form['untranslated']['#items']);
+
+    // The page can change while the preview is open.
+    $node = $this->saveRevision($this->modes->change($node, 'at', TranslationModes::TAKE, 'de')->node);
+    $state->set('preview', ['mode' => TranslationModes::TAKE, 'source' => 'cs'] + $state->get('preview'));
+    $form = $this->preview($node, $state);
+    $this->assertArrayHasKey('refused', $form);
+    $this->assertArrayNotHasKey('submit', $form['actions']);
+  }
+
+  /**
+   * The switch of a published page needs the right to publish it.
+   */
+  public function testWorkflow(): void {
+    $this->enableModules(['workflows', 'content_moderation']);
+    $this->installEntitySchema('content_moderation_state');
+    $this->installConfig(['content_moderation']);
+    $workflow = $this->createEditorialWorkflow();
+    $this->addEntityTypeAndBundleToWorkflow($workflow, 'node', 'page');
+    $node = $this->createPage();
+    foreach (['cs', 'de', 'at'] as $langcode) {
+      $node->getTranslation($langcode)->set('moderation_state', 'published');
+    }
+    $node = $this->saveRevision($node);
+    $values = ['mode' => TranslationModes::TAKE, 'source' => 'cs'];
+    $drafter = $this->createUser([...self::EDITOR, 'use editorial transition create_new_draft'], 'drafter');
+    $this->container->get('current_user')->setAccount($drafter);
+    $state = $this->submit($node, new FormState(), 'Show what changes', $values);
+    $this->assertNotSame([], $state->getErrors());
+
+    $publisher = $this->createUser([...self::EDITOR, 'use editorial transition publish'], 'publisher');
+    $this->container->get('current_user')->setAccount($publisher);
+    $state = $this->submit($node, new FormState(), 'Show what changes', $values);
+    $this->assertSame([], $state->getErrors());
+    // The right can go before the second step.
+    $this->container->get('current_user')->setAccount($drafter);
+    $this->assertNotSame([], $this->submit($node, $state, 'Switch paragraphs', [])->getErrors());
+    $this->assertSame($node->getRevisionId(), $this->reload($node)->getRevisionId());
+    $this->container->get('current_user')->setAccount($publisher);
+    $this->assertSame([], $this->submit($node, $state, 'Switch paragraphs', [])->getErrors());
+    $this->assertSame(self::CS, $this->texts($this->reload($node), 'de'));
   }
 
   /**
@@ -135,6 +248,17 @@ final class SwitchModeFormKernelTest extends ParagraphsI18nKernelTestBase {
     $form = $this->container->get('entity.form_builder')->getForm($node->getTranslation('de'), 'default', ['langcode' => 'de']);
     $this->assertArrayHasKey('add_more', $form[TranslationModes::OWN]['widget']);
     $this->assertNotFalse($form[TranslationModes::OWN]['widget']['add_more']['#access'] ?? TRUE);
+    $this->assertNotFalse($form[TranslationModes::OWN]['widget']['#access'] ?? TRUE);
+    // Nobody adds paragraphs to a list that the language does not show.
+    foreach (['cs', 'at'] as $langcode) {
+      $other = $this->container->get('entity.form_builder')->getForm($node->getTranslation($langcode), 'default', ['langcode' => $langcode]);
+      $this->assertFalse($other[TranslationModes::OWN]['widget']['#access'] ?? TRUE, $langcode);
+    }
+    foreach ([TranslationModes::OWN => TRUE, TranslationModes::SHARED => FALSE] as $name => $applicable) {
+      $field = FieldConfig::loadByName('node', 'page', $name);
+      $this->assertInstanceOf(FieldConfig::class, $field);
+      $this->assertSame($applicable, OwnParagraphsWidget::isApplicable($field));
+    }
     $this->assertEmpty(array_filter($form[TranslationModes::SHARED]['widget']['add_more'] ?? [], static fn ($child) => is_array($child) && isset($child['#type'])));
   }
 
@@ -165,6 +289,20 @@ final class SwitchModeFormKernelTest extends ParagraphsI18nKernelTestBase {
     $this->assertIsCallable($controller);
     $build = $controller($route['node']);
     return (string) $this->container->get('renderer')->renderInIsolation($build);
+  }
+
+  /**
+   * Builds the second step of the form for de.
+   *
+   * A programmed form does not go on to the next step by itself.
+   *
+   * @return array<string, mixed>
+   *   The form.
+   */
+  private function preview(NodeInterface $node, FormStateInterface $previous): array {
+    $state = new FormState();
+    $state->setStorage($previous->getStorage())->addBuildInfo('args', [$node, 'de']);
+    return $this->container->get('form_builder')->buildForm(SwitchModeForm::class, $state);
   }
 
   /**

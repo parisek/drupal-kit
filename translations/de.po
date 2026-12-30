@@ -171,14 +171,14 @@ msgstr "Die eigenen Absätze einer Sprache erlauben den Absatztyp %type nicht. E
 msgid "Shared paragraphs (default language)"
 msgstr "Gemeinsame Absätze (Standardsprache)"
 
-msgid "Switch"
-msgstr "Umstellen"
+msgid "Switch paragraphs"
+msgstr "Absätze umstellen"
 
-msgid "Shows"
-msgstr "Zeigt"
+msgid "What it shows"
+msgstr "Was sie zeigt"
 
-msgid "Paragraphs"
-msgstr "Absätze"
+msgid "Number of paragraphs"
+msgstr "Anzahl der Absätze"
 
 msgid "Own paragraphs"
 msgstr "Eigene Absätze"
@@ -233,3 +233,15 @@ msgstr "Absätze der Sprache @langcode: @mode"
 
 msgid "The paragraphs of the language were switched."
 msgstr "Die Absätze der Sprache wurden umgestellt."
+
+msgid "Paragraphs per language"
+msgstr "Absätze je Sprache"
+
+msgid "Paragraphs of a language"
+msgstr "Absätze einer Sprache"
+
+msgid "Menu locations"
+msgstr "Menüpositionen"
+
+msgid "Locations"
+msgstr "Positionen"

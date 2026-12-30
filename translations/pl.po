@@ -171,14 +171,14 @@ msgstr "Własne akapity języka nie dopuszczają typu akapitu %type. Dopuść go
 msgid "Shared paragraphs (default language)"
 msgstr "Wspólne akapity (język domyślny)"
 
-msgid "Switch"
-msgstr "Przełącz"
+msgid "Switch paragraphs"
+msgstr "Przełącz akapity"
 
-msgid "Shows"
-msgstr "Pokazuje"
+msgid "What it shows"
+msgstr "Co pokazuje"
 
-msgid "Paragraphs"
-msgstr "Akapity"
+msgid "Number of paragraphs"
+msgstr "Liczba akapitów"
 
 msgid "Own paragraphs"
 msgstr "Własne akapity"
@@ -233,3 +233,15 @@ msgstr "Akapity języka @langcode: @mode"
 
 msgid "The paragraphs of the language were switched."
 msgstr "Akapity języka zostały przełączone."
+
+msgid "Paragraphs per language"
+msgstr "Akapity według języka"
+
+msgid "Paragraphs of a language"
+msgstr "Akapity języka"
+
+msgid "Menu locations"
+msgstr "Położenia menu"
+
+msgid "Locations"
+msgstr "Położenia"

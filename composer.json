@@ -50,6 +50,7 @@
     "suggest": {
         "drupal/address": "Enables address field rendering in EntityHelper::getAddressField.",
         "drupal/commerce": "Enables commerce_price field rendering (via the commerce_price submodule) and commerce_product entity references in EntityHelper.",
+        "drupal/paragraphs": "Needed by the submodules drupal_kit_paragraphs and drupal_kit_paragraphs_i18n.",
         "drupal/office_hours": "Enables office_hours field rendering in EntityHelper.",
         "drupal/scheduler": "Announces a scheduled publish or unpublish date on the entity page.",
         "drupal/webform": "Lets the datalayer feature push a generate_lead after a webform submission.",

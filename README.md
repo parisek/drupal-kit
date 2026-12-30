@@ -733,9 +733,18 @@ use Drupal\drupal_kit_paragraphs_i18n\TranslationModes;
 $paragraphs = \Drupal::service(TranslationModes::class)->shown($node);
 ```
 
-Each paragraph comes in the language to show. In the mode `source` that is not the language of the page, so render what is inside a paragraph in the language of that paragraph too.
+Each paragraph comes in the language to show. In the mode `source` that is not the language of the page, so render what is inside a paragraph in the language `source($node)` too. A paragraph whose type has no translations comes as it is, in every language.
 
-Limits: the switch works on the whole list, not on one paragraph. The default language always shows the shared list. A new translation starts with `default`. A language with an unpublished draft cannot switch.
+Limits: the switch works on the whole list, not on one paragraph. The default language always shows the shared list. A new translation starts with `default`. A language with an unpublished draft cannot switch. On a page with a workflow the switch keeps the state of the page, so the user needs a transition that allows it.
+
+What to know before a site uses it:
+
+- Keep `field_paragraphs_i18n_type` and `field_paragraphs_i18n_source` off the edit form of the page. An edit there skips the copy and the rules of the switch.
+- The own list shows on the edit form only in a language with own paragraphs.
+- Paragraphs shows a warning about a translatable paragraph field on the language settings page. Here the field is translatable on purpose.
+- A new translation always starts with `default`, so the values that a call of `addTranslation()` gives to these fields are dropped. Set them after it.
+- A language goes back to `default` when the page loses the language that it takes from.
+- Entity Reference Revisions does not delete the own paragraphs of a deleted page, because the field is translatable.
 
 ## Optional integrations
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\drupal_kit_paragraphs_i18n\Form;
 
 use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Component\Serialization\Json;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -131,7 +132,7 @@ final class SwitchModeForm extends FormBase {
    *   The page.
    * @param string $langcode
    *   The language to switch.
-   * @param array{mode: string, source: string|null, revision: int} $preview
+   * @param array{mode: string, source: string|null, state: string} $preview
    *   The choice of the first step.
    *
    * @return array<string, mixed>
@@ -174,13 +175,13 @@ final class SwitchModeForm extends FormBase {
         $form[$name] = [
           '#theme' => 'item_list',
           '#title' => $title,
-          '#items' => array_map(self::describe(...), $paragraphs),
+          '#items' => array_map($this->describe(...), $paragraphs),
         ];
       }
     }
     $form['actions']['submit'] = [
       '#type' => 'submit',
-      '#value' => $this->t('Switch'),
+      '#value' => $this->t('Switch paragraphs'),
       '#button_type' => 'primary',
       '#validate' => ['::validateSwitch'],
     ];
@@ -213,10 +214,13 @@ final class SwitchModeForm extends FormBase {
       $form_state->setErrorByName('mode', $this->t('The language already shows this. Choose something else.'));
       return;
     }
+    if (!$this->validateChange($change, $form_state)) {
+      return;
+    }
     $form_state->setTemporaryValue('choice', [
       'mode' => $mode,
       'source' => $source,
-      'revision' => (int) $node->getRevisionId(),
+      'state' => self::stateOf($node, $change),
     ]);
   }
 
@@ -257,10 +261,6 @@ final class SwitchModeForm extends FormBase {
   public function validateSwitch(array &$form, FormStateInterface $form_state): void {
     $preview = $form_state->get('preview');
     $node = $this->load($form_state);
-    if ((int) $node->getRevisionId() !== $preview['revision']) {
-      $form_state->setErrorByName('', $this->t('Someone changed the page in the meantime. Go back and look at the changes again.'));
-      return;
-    }
     try {
       $change = $this->modes->change($node, (string) $form_state->get('langcode'), $preview['mode'], $preview['source']);
     }
@@ -268,7 +268,44 @@ final class SwitchModeForm extends FormBase {
       $form_state->setErrorByName('', $e->text);
       return;
     }
-    $form_state->setTemporaryValue('change', $change);
+    if (self::stateOf($node, $change) !== $preview['state']) {
+      $form_state->setErrorByName('', $this->t('Someone changed the page in the meantime. Go back and look at the changes again.'));
+      return;
+    }
+    if ($this->validateChange($change, $form_state)) {
+      $form_state->setTemporaryValue('change', $change);
+    }
+  }
+
+  /**
+   * Refuses a switch that the page does not accept.
+   *
+   * A workflow gives its answer here: the switch keeps the state of the page,
+   * and the user needs a transition that does so. Without the check a user
+   * who may only make drafts would change a published page.
+   */
+  private function validateChange(ModeChange $change, FormStateInterface $form_state): bool {
+    $violations = $change->node->getTranslation($change->langcode)->validate();
+    foreach ($violations as $violation) {
+      $form_state->setErrorByName('', $violation->getMessage());
+    }
+    return count($violations) === 0;
+  }
+
+  /**
+   * Identifies the state of the page that a preview shows.
+   *
+   * The revision is not enough, because a save can keep it.
+   */
+  private static function stateOf(NodeInterface $node, ModeChange $change): string {
+    $ids = static fn (array $paragraphs): array => array_map(static fn (ParagraphInterface $paragraph) => $paragraph->getRevisionId(), $paragraphs);
+    return Json::encode([
+      $node->getRevisionId(),
+      $node->getChangedTimeAcrossTranslations(),
+      $ids($change->copied),
+      $ids($change->dropped),
+      $ids($change->untranslated),
+    ]);
   }
 
   /**
@@ -319,10 +356,13 @@ final class SwitchModeForm extends FormBase {
   }
 
   /**
-   * Names a paragraph: its type and the start of its content.
+   * Names a paragraph: its type and, for who may view it, its start.
    */
-  private static function describe(ParagraphInterface $paragraph): string {
+  private function describe(ParagraphInterface $paragraph): string {
     $type = $paragraph->getParagraphType()?->label() ?? $paragraph->bundle();
+    if (!$paragraph->access('view', $this->currentUser())) {
+      return (string) $type;
+    }
     $summary = trim(strip_tags((string) $paragraph->getSummary(['show_behavior_summary' => FALSE])));
     return $summary === '' ? (string) $type : $type . ': ' . $summary;
   }

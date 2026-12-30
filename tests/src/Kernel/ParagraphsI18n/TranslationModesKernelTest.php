@@ -11,6 +11,8 @@ use Drupal\node\Entity\Node;
 use Drupal\node\NodeInterface;
 use Drupal\node\NodeStorageInterface;
 use Drupal\paragraphs\Entity\Paragraph;
+use Drupal\paragraphs\Entity\ParagraphsType;
+use Drupal\paragraphs\ParagraphInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -143,6 +145,9 @@ final class TranslationModesKernelTest extends ParagraphsI18nKernelTestBase {
     $node = $this->reload($node);
     $this->assertRefused(ModeException::PENDING_DRAFT, $node, 'de', TranslationModes::MODIFY);
     $this->assertTrue($this->modes->change($node, 'at', TranslationModes::MODIFY)->changed);
+    $draft = $storage->loadRevision((int) $draft->getRevisionId());
+    $this->assertInstanceOf(NodeInterface::class, $draft);
+    $this->assertRefused(ModeException::PENDING_DRAFT, $draft, 'at', TranslationModes::MODIFY);
   }
 
   /**
@@ -152,7 +157,118 @@ final class TranslationModesKernelTest extends ParagraphsI18nKernelTestBase {
     $field = FieldConfig::loadByName('node', 'page', TranslationModes::OWN);
     $this->assertInstanceOf(FieldConfig::class, $field);
     $field->setSetting('handler_settings', ['target_bundles' => ['text' => 'text']])->save();
-    $this->assertRefused(ModeException::TYPE_NOT_ALLOWED, $this->createPage(), 'de', TranslationModes::MODIFY);
+    $node = $this->createPage();
+    $this->assertRefused(ModeException::TYPE_NOT_ALLOWED, $node, 'de', TranslationModes::MODIFY);
+
+    // The list of types can also be a list of exceptions.
+    $field->setSetting('handler_settings', ['negate' => 1, 'target_bundles' => ['other' => 'other']])->save();
+    $this->assertTrue($this->modes->change($this->reload($node), 'de', TranslationModes::MODIFY)->changed);
+    $field->setSetting('handler_settings', ['negate' => 1, 'target_bundles' => ['group' => 'group']])->save();
+    $this->assertRefused(ModeException::TYPE_NOT_ALLOWED, $this->reload($node), 'de', TranslationModes::MODIFY);
+  }
+
+  /**
+   * The copy is new at every depth, and keeps the settings of a paragraph.
+   */
+  public function testCopyAtEveryDepth(): void {
+    $node = $this->createPage();
+    [$text, $group] = $node->get(TranslationModes::SHARED)->referencedEntities();
+    $text->setBehaviorSettings('style', ['color' => 'red']);
+    $text->getTranslation('de')->setUnpublished();
+    $text->save();
+    $node = $this->saveRevision($node->set(TranslationModes::SHARED, [$text, $group]));
+    $node = $this->saveRevision($this->modes->change($node, 'de', TranslationModes::MODIFY)->node);
+    [$own_text, $own_group] = $this->modes->shown($node->getTranslation('de'));
+    $this->assertInstanceOf(Paragraph::class, $own_text);
+    $this->assertInstanceOf(Paragraph::class, $own_group);
+    $this->assertSame('red', $own_text->getBehaviorSetting('style', 'color'));
+    $this->assertFalse($own_text->isPublished());
+    $this->assertTrue($own_group->isPublished());
+
+    $child = $own_group->get('field_paragraphs')->entity;
+    $this->assertInstanceOf(ParagraphInterface::class, $child);
+    $this->assertNotSame($group->get('field_paragraphs')->target_id, $child->id());
+    $child->set('field_text', 'Eigener')->save();
+    $this->assertSame(self::CS, $this->texts($this->reload($node), 'cs'));
+    $this->assertSame(self::AT, $this->texts($this->reload($node), 'at'));
+  }
+
+  /**
+   * A paragraph type without translations shows in every language.
+   */
+  public function testTypeWithoutTranslations(): void {
+    ParagraphsType::create(['id' => 'spacer', 'label' => 'Spacer'])->save();
+    $this->addField('paragraph', 'spacer', 'field_number', 'integer', FALSE);
+    $this->addField('paragraph', 'spacer', 'field_paragraphs', 'entity_reference_revisions', FALSE);
+    $node = $this->createPage();
+    $items = $node->get(TranslationModes::SHARED)->referencedEntities();
+    $inside = Paragraph::create(['type' => 'text', 'langcode' => 'cs', 'field_text' => 'Uvnitř']);
+    $inside->addTranslation('de', ['field_text' => 'Innen']);
+    $spacer = Paragraph::create(['type' => 'spacer', 'field_number' => 3, 'field_paragraphs' => [$inside]]);
+    $node = $this->saveRevision($node->set(TranslationModes::SHARED, [$spacer, ...$items]));
+    $this->assertSame('spacer', $this->modes->shown($node->getTranslation('de'))[0]->bundle());
+
+    $change = $this->modes->change($node, 'de', TranslationModes::MODIFY);
+    $this->assertCount(3, $change->copied);
+    $this->assertSame([], $change->untranslated);
+    $node = $this->saveRevision($change->node);
+    $own = $this->modes->shown($node->getTranslation('de'))[0];
+    $this->assertSame('3', $own->get('field_number')->value);
+    $child = $own->get('field_paragraphs')->entity;
+    $this->assertInstanceOf(ParagraphInterface::class, $child);
+    $this->assertSame('Innen', $child->get('field_text')->value);
+    $change = $this->modes->change($node, 'de', TranslationModes::SHARE);
+    $this->assertNotContains('spacer', array_map(static fn ($paragraph) => $paragraph->bundle(), $change->untranslated));
+  }
+
+  /**
+   * The copy leaves out what the language does not have, and names it.
+   */
+  public function testCopyNamesWhatIsNotTranslated(): void {
+    $node = $this->createPage();
+    [$text, $group] = $node->get(TranslationModes::SHARED)->referencedEntities();
+    $text->removeTranslation('de');
+    $text->save();
+    $node = $this->reload($node);
+    $change = $this->modes->change($node, 'de', TranslationModes::MODIFY);
+    $this->assertSame([$text->id()], array_map(static fn ($paragraph) => $paragraph->id(), $change->untranslated));
+    $this->assertSame([$group->id()], array_map(static fn ($paragraph) => $paragraph->id(), $change->copied));
+  }
+
+  /**
+   * Own paragraphs that the page does not show are named before they go.
+   */
+  public function testHiddenOwnParagraphsAreNamed(): void {
+    $node = $this->createPage();
+    $hidden = Paragraph::create(['type' => 'text', 'langcode' => 'de', 'field_text' => 'Vergessen']);
+    $node = $this->saveRevision($node->getTranslation('de')->set(TranslationModes::OWN, [$hidden])->getUntranslated());
+    $change = $this->modes->change($node, 'de', TranslationModes::MODIFY);
+    $this->assertSame(['Vergessen'], array_map(static fn ($paragraph) => $paragraph->get('field_text')->value, $change->dropped));
+  }
+
+  /**
+   * A language whose source is gone goes back to the shared paragraphs.
+   */
+  public function testSourceLanguageRemoved(): void {
+    $node = $this->createPage();
+    $node = $this->saveRevision($this->modes->change($node, 'at', TranslationModes::TAKE, 'de')->node);
+    $node->removeTranslation('de');
+    $this->assertNull($this->modes->source($node->getTranslation('at')));
+    $this->assertSame(self::AT, $this->texts($node, 'at'));
+    $node = $this->saveRevision($node);
+    $this->assertSame(TranslationModes::SHARE, $this->modes->mode($node->getTranslation('at')));
+    $node->addTranslation('de', ['title' => 'Neu']);
+    $this->assertSame(self::AT, $this->texts($this->saveRevision($node), 'at'));
+  }
+
+  /**
+   * A shared list with items per language needs no switch.
+   */
+  public function testTranslatableSharedList(): void {
+    $field = FieldConfig::loadByName('node', 'page', TranslationModes::SHARED);
+    $this->assertInstanceOf(FieldConfig::class, $field);
+    $field->setTranslatable(TRUE)->save();
+    $this->assertFalse($this->modes->supports(Node::create(['type' => 'page', 'langcode' => 'cs', 'title' => 'X'])));
   }
 
   /**
@@ -168,6 +284,11 @@ final class TranslationModesKernelTest extends ParagraphsI18nKernelTestBase {
     $this->assertSame(TranslationModes::SHARE, $this->modes->mode($new));
     $this->assertTrue($new->get(TranslationModes::OWN)->isEmpty());
     $this->assertSame(TranslationModes::MODIFY, $this->modes->mode($node->getTranslation('de')));
+
+    $node = $this->reload($node);
+    $node = $this->saveRevision($this->modes->change($node, 'at', TranslationModes::TAKE, 'cs')->node);
+    $new = $node->addTranslation('en', $node->getTranslation('at')->toArray());
+    $this->assertTrue($new->get(TranslationModes::SOURCE)->isEmpty());
   }
 
   /**
