@@ -8,8 +8,10 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
+use Drupal\drupal_kit\Services\FrontPage;
 use Drupal\drupal_kit\Services\FrontPageSitemapFilter;
 use Drupal\language\ConfigurableLanguageManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Keeps the front page out of the sitemap under its node path.
@@ -19,6 +21,8 @@ class Sitemap {
   public function __construct(
     protected LanguageManagerInterface $languageManager,
     protected ConfigFactoryInterface $configFactory,
+    #[Autowire(service: 'drupal_kit.front_page')]
+    protected FrontPage $frontPage,
   ) {}
 
   /**
@@ -84,7 +88,8 @@ class Sitemap {
       // No language module, so there are no overrides to find and the stored
       // value is the whole map. The key is the langcode a link carries when
       // simple_sitemap did not attribute it to a language.
-      return [LanguageInterface::LANGCODE_NOT_SPECIFIED => $stored];
+      $picked = $this->frontPage->path($this->languageManager->getDefaultLanguage()->getId());
+      return [LanguageInterface::LANGCODE_NOT_SPECIFIED => $picked ?? $stored];
     }
 
     $fronts = [];
@@ -92,7 +97,9 @@ class Sitemap {
       $override = $this->languageManager
         ->getLanguageConfigOverride($langcode, 'system.site')
         ->get('page.front');
-      $fronts[$langcode] = (string) ($override ?? $stored);
+      // The page an editor picked in a config page wins, as it does for the
+      // address `/`.
+      $fronts[$langcode] = $this->frontPage->path((string) $langcode) ?? (string) ($override ?? $stored);
     }
 
     return $fronts;

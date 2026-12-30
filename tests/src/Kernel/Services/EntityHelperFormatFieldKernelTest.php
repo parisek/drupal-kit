@@ -41,6 +41,12 @@ class EntityHelperFormatFieldKernelTest extends EntityHelperFieldsKernelTestBase
    */
   protected function setUp(): void {
     parent::setUp();
+    // Drupal 11.5 moved the text_with_summary field type and its config
+    // schema out of the text module. Drupal 11.4 has no such module.
+    if ($this->container->get('extension.list.module')->exists('text_with_summary')) {
+      $this->enableModules(['text_with_summary']);
+      $this->entityHelper = $this->container->get('drupal_kit.entity_helper');
+    }
     $this->installConfig(['filter']);
 
     $this->attachField('headline', 'string');

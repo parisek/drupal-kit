@@ -49,6 +49,15 @@ class FeatureFlags {
   public const FLAG_DATALAYER = 'datalayer';
 
   /**
+   * Take the front page of each language from a field of a config page.
+   *
+   * The page an editor picks there wins over the front page of the site. Off
+   * by default, as AGENTS.md requires: it changes what `/` shows. The config
+   * page type and the field are named in drupal_kit.front_page.
+   */
+  public const FLAG_FRONT_PAGE_PER_LANGUAGE = 'front_page_per_language';
+
+  /**
    * Every flag this module ships.
    *
    * Why the list exists: schema validation is not runtime enforcement. It
@@ -79,6 +88,7 @@ class FeatureFlags {
   protected const KNOWN_FLAGS = [
     self::FLAG_MENU_LOCATIONS_LOG,
     self::FLAG_DATALAYER,
+    self::FLAG_FRONT_PAGE_PER_LANGUAGE,
   ];
 
   public function __construct(

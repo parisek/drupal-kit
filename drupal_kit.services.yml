@@ -30,6 +30,34 @@ services:
     class: Drupal\drupal_kit\Services\FeatureFlags
     arguments:
       - "@config.factory"
+  drupal_kit.front_page:
+    class: Drupal\drupal_kit\Services\FrontPage
+    arguments:
+      # Closures: the config factory builds this service first.
+      - !service_closure "@config.factory"
+      - !service_closure "@drupal_kit.feature_flags"
+      - !service_closure "@entity_type.manager"
+      - !service_closure "@cache_tags.invalidator"
+      - !service_closure "@logger.factory"
+      - "@language.default"
+      # Optional - NULL without the language module.
+      - "@?language.config_factory_override"
+    tags:
+      # Above the language override (-254), so the page an editor picked wins
+      # over a translated page.front. Below 0, the default of a project's own
+      # override.
+      - { name: config.factory.override, priority: -200 }
+  drupal_kit.front_page_subscriber:
+    class: Drupal\drupal_kit\EventSubscriber\FrontPageSubscriber
+    arguments:
+      - "@drupal_kit.front_page"
+      - "@config.factory"
+      - "@router.route_provider"
+      - "@path.current"
+      - "@path.matcher"
+      - "@cache_tags.invalidator"
+    tags:
+      - { name: event_subscriber }
   drupal_kit.resizer:
     class: Drupal\drupal_kit\Services\Resizer
     arguments:
