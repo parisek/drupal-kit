@@ -701,7 +701,7 @@ It needs Paragraphs. Enable it, then add these fields to the content type, all t
 
 The shared list is `field_paragraphs` and is not translatable. Use the widget "Own paragraphs of a language" for `field_paragraphs_i18n`: the widget of Paragraphs offers no add button in a translation.
 
-An editor with the permission "Switch the paragraphs of a language" gets the tab "Paragraphs per language" on the page. Each switch first shows what changes, then saves a new revision. The way back to `default` empties the own list; the paragraphs stay in the revisions of the page.
+Everyone who may edit the page gets the tab "Paragraphs per language" on the page. Each switch first shows what changes, then saves a new revision. The way back to `default` empties the own list; the paragraphs stay in the revisions of the page.
 
 The renderer must ask the service which paragraphs to show:
 

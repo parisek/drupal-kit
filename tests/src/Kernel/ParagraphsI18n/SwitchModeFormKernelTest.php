@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[RunTestsInSeparateProcesses]
 final class SwitchModeFormKernelTest extends ParagraphsI18nKernelTestBase {
 
-  private const EDITOR = ['access content', 'edit any page content', 'switch paragraph translation mode'];
+  private const EDITOR = ['access content', 'edit any page content'];
 
   /**
    * The user who may switch.
@@ -40,15 +40,12 @@ final class SwitchModeFormKernelTest extends ParagraphsI18nKernelTestBase {
   }
 
   /**
-   * Only an editor of the page with the permission gets the pages.
+   * Who may edit the page gets the pages, and nobody else.
    */
   public function testAccess(): void {
     $node = $this->createPage();
     $this->assertAccess([TRUE, TRUE, FALSE], $node, $this->editor);
-    foreach ([array_slice(self::EDITOR, 0, 2), [self::EDITOR[0], self::EDITOR[2]]] as $index => $permissions) {
-      $account = $this->createUser($permissions, 'other' . $index);
-      $this->assertAccess([FALSE, FALSE, FALSE], $node, $account);
-    }
+    $this->assertAccess([FALSE, FALSE, FALSE], $node, $this->createUser(['access content'], 'reader'));
   }
 
   /**

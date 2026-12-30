@@ -36,7 +36,6 @@ final class ModeOverview extends ControllerBase {
   public function access(NodeInterface $node, AccountInterface $account): AccessResultInterface {
     return AccessResult::allowedIf($this->modes->supports($node) && count($node->getTranslationLanguages()) > 1)
       ->addCacheableDependency($node)
-      ->andIf(AccessResult::allowedIfHasPermission($account, 'switch paragraph translation mode'))
       ->andIf($node->access('update', $account, TRUE));
   }
 

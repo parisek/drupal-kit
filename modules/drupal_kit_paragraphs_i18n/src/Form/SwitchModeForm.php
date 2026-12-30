@@ -55,7 +55,7 @@ final class SwitchModeForm extends FormBase {
     if (!$this->modes->supports($node) || !$node->hasTranslation($langcode) || $node->getTranslation($langcode)->isDefaultTranslation()) {
       return AccessResult::forbidden()->addCacheableDependency($node);
     }
-    return AccessResult::allowedIfHasPermission($account, 'switch paragraph translation mode')
+    return AccessResult::allowed()
       ->andIf($node->getTranslation($langcode)->access('update', $account, TRUE))
       ->addCacheableDependency($node);
   }
