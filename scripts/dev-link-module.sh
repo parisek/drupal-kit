@@ -13,8 +13,11 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 target="$repo_root/web/modules/contrib/drupal_kit"
 
+# web/sites/simpletest holds the SQLite file that SIMPLETEST_DB in
+# phpunit.xml.dist names. Since Drupal 11.5 a kernel test opens it before
+# anything creates the directory.
 mkdir -p "$repo_root/web/profiles" \
-         "$repo_root/web/sites" \
+         "$repo_root/web/sites/simpletest" \
          "$repo_root/web/themes" \
          "$repo_root/web/libraries" \
          "$repo_root/web/modules/contrib" \

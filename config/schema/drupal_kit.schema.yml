@@ -25,6 +25,10 @@ drupal_kit.feature_flags:
       type: boolean
       label: 'Send dataLayer events from the module'
       requiredKey: false
+    front_page_per_language:
+      type: boolean
+      label: 'Take the front page of each language from a config page'
+      requiredKey: false
   #
   # What a flag ships, all in one commit:
   #
@@ -106,6 +110,20 @@ drupal_kit.menu_locations.menu_name:
   label: 'Menu'
   translatable: true
   form_element_class: '\Drupal\drupal_kit\FormElement\MenuSelect'
+
+# Where the front page of each language comes from once its flag is on.
+drupal_kit.front_page:
+  type: config_object
+  label: 'Drupal Kit front page settings'
+  constraints:
+    FullyValidatable: ~
+  mapping:
+    config_page_type:
+      type: string
+      label: 'Config page type that names the front page'
+    field:
+      type: string
+      label: 'Reference field on that config page'
 
 # What the datalayer feature sends once its flag is on. Every extra is off by
 # default, so a site that turns the flag on gets the webform lead and nothing

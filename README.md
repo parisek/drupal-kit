@@ -520,6 +520,28 @@ Pulled automatically by Composer when you install:
 - [`drupal/twig_tweak`](https://www.drupal.org/project/twig_tweak) — collection of helpful Twig extensions.
 - [`parisek/twig-typography`](https://github.com/parisek/twig-typography) — upstream typography filter (powers `|typography`).
 
+## Front page per language
+
+An editor picks the front page of each language in a field of a config page, instead of a site owner in the translation of the site settings. It ships off.
+
+1. Add an entity reference field, for example to nodes, to a config page type. With the context "Language" the type has a page per language; without a context one page serves all languages.
+2. Name the type and the field, and turn the flag on:
+
+```yaml
+# drupal_kit.front_page
+config_page_type: global_settings
+field: field_front_page
+
+# drupal_kit.feature_flags
+front_page_per_language: true
+```
+
+The kit overrides `system.site:page.front` for the reader only. So the address of the language (`/`, `/cs`), "is front page", the breadcrumb, the redirect from the page's own address (Redirect module) and the sitemap follow the field, and a config export does not change. The picked page wins over a translated `page.front`; a `$config` line in `settings.php` wins over both.
+
+The setting of the site stays when the field is empty, or when the page is deleted, not published, not translated into that language or closed to an anonymous visitor. A type with another context, such as a domain, is not supported.
+
+A change of the field clears the cached front page, and so does a picked page that is published, unpublished, translated or deleted. Other pages stay cached. If the lookup fails, the setting of the site counts and the log has the error. The sitemap follows at its next generation.
+
 ## dataLayer
 
 One thin layer that replaces the `custom_datalayer` module each site used to carry. It pushes the objects a tag manager reads onto `window.dataLayer`. It ships off: nothing is sent until a site turns the flag on.

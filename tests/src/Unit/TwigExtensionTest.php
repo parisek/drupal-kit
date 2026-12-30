@@ -48,8 +48,10 @@ class TwigExtensionTest extends TestCase {
 
   /**
    * Mock translation service.
+   *
+   * @var \PHPUnit\Framework\MockObject\MockObject&\Drupal\Core\StringTranslation\TranslationInterface
    */
-  protected TranslationInterface $stringTranslation;
+  protected $stringTranslation;
 
   /**
    * The resizer service, mocked so delegation can be asserted.
@@ -682,6 +684,9 @@ class TwigExtensionTest extends TestCase {
 
           /**
            * Returns the allowed_values setting used to resolve the label.
+           *
+           * @return array<string, string>
+           *   The labels, keyed by option.
            */
           public function getSetting(string $name): array {
             return $name === 'allowed_values'
@@ -705,6 +710,11 @@ class TwigExtensionTest extends TestCase {
    * list with `t()` calls).
    */
   public function testGetCountryNameReturnsCountryLabelForKnownCode(): void {
+    // CountryManager sorts its list by the translated names, so the mock has
+    // to return a string.
+    $this->stringTranslation->method('translateString')
+      ->willReturnCallback(static fn (TranslatableMarkup $markup): string => $markup->getUntranslatedString());
+
     $result = $this->twigExtension->getCountryName('CZ');
 
     $this->assertInstanceOf(TranslatableMarkup::class, $result);
