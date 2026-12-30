@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- **An editor picks the front page of each language** — a reference field of a config page can name the front page, one page per language, instead of the translated `system.site:page.front`. The kit overrides that value for the reader, so `/`, "is front page", the breadcrumb, the redirect of the page's own address and the sitemap follow it, and the stored config does not change. The page counts only when it exists in that language, is published and is open to an anonymous visitor; else the setting of the site stays. A change of the field, or of the page it names, clears the cached front page. It ships off: turn on `front_page_per_language` in `drupal_kit.feature_flags` and name the type and the field in `drupal_kit.front_page`. A post update declares the flag as `false` and installs the empty settings.
+
 ## [3.7.5] — 2026-12-10
 
 ### Fixed

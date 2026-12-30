@@ -118,3 +118,28 @@ function drupal_kit_post_update_feature_flag_datalayer(): string {
 
   return $log ? implode(' ', $log) : 'The datalayer feature is already declared. Nothing to do.';
 }
+
+/**
+ * Declares the front_page_per_language flag, off, and installs its settings.
+ *
+ * config/install only runs on a fresh install, so a site that already had
+ * the module enabled gets neither the flag nor drupal_kit.front_page. A value
+ * a site already set stays.
+ */
+function drupal_kit_post_update_feature_flag_front_page_per_language(): string {
+  $log = [];
+
+  $flags = \Drupal::configFactory()->getEditable('drupal_kit.feature_flags');
+  if ($flags->get('front_page_per_language') === NULL) {
+    $flags->set('front_page_per_language', FALSE)->save();
+    $log[] = 'Declared front_page_per_language as FALSE.';
+  }
+
+  $settings = \Drupal::configFactory()->getEditable('drupal_kit.front_page');
+  if ($settings->isNew()) {
+    $settings->setData(['config_page_type' => '', 'field' => ''])->save();
+    $log[] = 'Installed drupal_kit.front_page.';
+  }
+
+  return $log ? implode(' ', $log) : 'The front page feature is already declared. Nothing to do.';
+}
