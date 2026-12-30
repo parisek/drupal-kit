@@ -37,7 +37,8 @@ services:
       - !service_closure "@config.factory"
       - !service_closure "@drupal_kit.feature_flags"
       - !service_closure "@entity_type.manager"
-      - "@cache_tags.invalidator"
+      - !service_closure "@cache_tags.invalidator"
+      - !service_closure "@logger.factory"
       - "@language.default"
       # Optional - NULL without the language module.
       - "@?language.config_factory_override"
@@ -53,6 +54,7 @@ services:
       - "@config.factory"
       - "@router.route_provider"
       - "@path.current"
+      - "@path.matcher"
       - "@cache_tags.invalidator"
     tags:
       - { name: event_subscriber }

@@ -111,9 +111,7 @@ drupal_kit.menu_locations.menu_name:
   translatable: true
   form_element_class: '\Drupal\drupal_kit\FormElement\MenuSelect'
 
-# What the datalayer feature sends once its flag is on. Every extra is off by
-# default, so a site that turns the flag on gets the webform lead and nothing
-# else, and adds the rest one switch at a time.
+# Where the front page of each language comes from once its flag is on.
 drupal_kit.front_page:
   type: config_object
   label: 'Drupal Kit front page settings'
@@ -127,6 +125,9 @@ drupal_kit.front_page:
       type: string
       label: 'Reference field on that config page'
 
+# What the datalayer feature sends once its flag is on. Every extra is off by
+# default, so a site that turns the flag on gets the webform lead and nothing
+# else, and adds the rest one switch at a time.
 drupal_kit.datalayer:
   type: config_object
   label: 'Drupal Kit dataLayer settings'

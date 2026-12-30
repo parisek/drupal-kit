@@ -20,16 +20,20 @@ class FrontPageHooks {
   ) {}
 
   /**
-   * Implements hook_entity_insert(), _update(), _delete().
-   *
-   * And hook_entity_translation_delete(): the page is gone in that language.
+   * Implements hook_entity_insert() and hook_entity_update().
    */
   #[Hook('entity_insert')]
   #[Hook('entity_update')]
-  #[Hook('entity_delete')]
-  #[Hook('entity_translation_delete')]
-  public function entityChanged(EntityInterface $entity): void {
+  public function entitySaved(EntityInterface $entity): void {
     $this->frontPage->entityChanged($entity);
+  }
+
+  /**
+   * Implements hook_entity_delete().
+   */
+  #[Hook('entity_delete')]
+  public function entityDeleted(EntityInterface $entity): void {
+    $this->frontPage->entityChanged($entity, TRUE);
   }
 
 }

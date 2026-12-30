@@ -25,6 +25,7 @@ use Drupal\node\NodeInterface;
 use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
 use Symfony\Component\DependencyInjection\Reference;
+use Symfony\Component\ErrorHandler\BufferingLogger;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -239,8 +240,11 @@ class FrontPageKernelTest extends KernelTestBase {
     $this->assertNotFront('first en', '/node/' . $this->pages['first']->id());
     $this->assertFront('second en', '/node/' . $this->pages['second']->id());
 
+    // The page of the site takes over, and its own address knows it.
+    $this->assertNotFront('site en', '/node/' . $this->pages['site']->id());
     $page->set('field_front', NULL)->save();
     $this->assertFront('site en', '/');
+    $this->assertFront('site en', '/node/' . $this->pages['site']->id());
     $page->set('field_front', $this->pages['first'])->save();
     $this->assertFront('first en', '/');
     $page->delete();
@@ -258,6 +262,50 @@ class FrontPageKernelTest extends KernelTestBase {
     $page->set('label', 'Other')->save();
 
     $this->assertSame('HIT', $this->request('/')->headers->get('X-Drupal-Cache'));
+
+    // Another flag of the same config object. The datalayer hook puts the tag
+    // of that object on each page, so only the general tags can show it.
+    $checksum = $this->container->get('cache_tags.invalidator.checksum');
+    $before = $checksum->getCurrentChecksum(['rendered', 'http_response', 'route_match']);
+    $this->config('drupal_kit.feature_flags')->set('menu_locations_log', FALSE)->save();
+    $checksum->reset();
+    $this->assertSame($before, $checksum->getCurrentChecksum(['rendered', 'http_response', 'route_match']));
+    $this->config('drupal_kit.feature_flags')->set('front_page_per_language', FALSE)->save();
+    $checksum->reset();
+    $this->assertNotSame($before, $checksum->getCurrentChecksum(['rendered', 'http_response', 'route_match']));
+  }
+
+  /**
+   * A text change of the picked page clears that page, and no other one.
+   */
+  public function testSaveOfThePickedPage(): void {
+    $this->turnOn();
+    $this->pick('en', $this->pages['first']);
+    $this->pick('cs', $this->pages['second']);
+    $this->request('/');
+    $this->request('/cs');
+
+    $this->pages['first']->set('title', 'new title')->save();
+
+    $this->assertFront('new title', '/');
+    $this->assertSame('HIT', $this->request('/cs')->headers->get('X-Drupal-Cache'));
+    // The site name is on nearly every page, so it must not carry the tag.
+    $this->assertNotContains(FrontPage::CACHE_TAG, \Drupal::config('system.site')->getCacheTags());
+  }
+
+  /**
+   * A lookup that fails leaves the setting of the site, and a log entry.
+   */
+  public function testFailedLookup(): void {
+    $this->turnOn();
+    $this->pick('en', $this->pages['first']);
+    $logger = new BufferingLogger();
+    $this->container->get('logger.factory')->addLogger($logger);
+    \Drupal::database()->schema()->dropTable('config_pages');
+    \Drupal::configFactory()->reset('system.site');
+
+    $this->assertSame('/node/' . $this->pages['site']->id(), \Drupal::config('system.site')->get('page.front'));
+    $this->assertCount(1, $logger->cleanLogs());
   }
 
   /**
@@ -271,8 +319,10 @@ class FrontPageKernelTest extends KernelTestBase {
     $this->assertFront('first en', '/');
     $this->assertFront('first cs', '/cs');
 
+    $this->assertNotFront('site cs', '/cs/node/' . $this->pages['site']->id());
     $first->getTranslation('cs')->setUnpublished()->save();
     $this->assertFront('site cs', '/cs');
+    $this->assertFront('site cs', '/cs/node/' . $this->pages['site']->id());
     $this->assertFront('first en', '/');
     // Also for a user who may see the unpublished page.
     $this->setCurrentUser($this->createUser(['access content', 'bypass node access']));

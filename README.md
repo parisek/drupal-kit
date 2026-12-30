@@ -540,7 +540,7 @@ The kit overrides `system.site:page.front` for the reader only. So the address o
 
 The setting of the site stays when the field is empty, or when the page is deleted, not published, not translated into that language or closed to an anonymous visitor. A type with another context, such as a domain, is not supported.
 
-A save of the field or of the picked page clears the cached front page. The sitemap follows at its next generation.
+A change of the field clears the cached front page, and so does a picked page that is published, unpublished, translated or deleted. Other pages stay cached. If the lookup fails, the setting of the site counts and the log has the error. The sitemap follows at its next generation.
 
 ## dataLayer
 

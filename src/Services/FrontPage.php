@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Drupal\drupal_kit\Services;
 
 use Drupal\Core\Cache\CacheableMetadata;
-use Drupal\Core\Cache\CacheTagsInvalidatorInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ConfigFactoryOverrideInterface;
 use Drupal\Core\Config\StorageInterface;
@@ -16,6 +15,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Field\EntityReferenceFieldItemListInterface;
 use Drupal\Core\Language\LanguageDefault;
 use Drupal\Core\Session\AnonymousUserSession;
+use Drupal\Core\Utility\Error;
 use Drupal\config_pages\ConfigPagesTypeInterface;
 use Drupal\language\Config\LanguageConfigFactoryOverrideInterface;
 
@@ -67,8 +67,10 @@ class FrontPage implements ConfigFactoryOverrideInterface {
    *   Returns the flags, which need the config factory.
    * @param \Closure $entityTypeManager
    *   Returns the entity type manager, which needs the config factory.
-   * @param \Drupal\Core\Cache\CacheTagsInvalidatorInterface $cacheTagsInvalidator
-   *   Drops the cached pages after a change.
+   * @param \Closure $cacheTagsInvalidator
+   *   Returns the cache tags invalidator, which collects every cache bin.
+   * @param \Closure $logger
+   *   Returns the logger factory.
    * @param \Drupal\Core\Language\LanguageDefault $languageDefault
    *   The default language of the site.
    * @param \Drupal\language\Config\LanguageConfigFactoryOverrideInterface|null $languageOverride
@@ -78,7 +80,8 @@ class FrontPage implements ConfigFactoryOverrideInterface {
     protected \Closure $configFactory,
     protected \Closure $featureFlags,
     protected \Closure $entityTypeManager,
-    protected CacheTagsInvalidatorInterface $cacheTagsInvalidator,
+    protected \Closure $cacheTagsInvalidator,
+    protected \Closure $logger,
     protected LanguageDefault $languageDefault,
     protected ?LanguageConfigFactoryOverrideInterface $languageOverride = NULL,
   ) {}
@@ -119,6 +122,12 @@ class FrontPage implements ConfigFactoryOverrideInterface {
         return NULL;
       }
       return '/' . $page->toUrl('canonical')->getInternalPath();
+    }
+    catch (\Throwable $e) {
+      // Every page reads system.site, so a failure here, such as a table that
+      // an update still has to make, must not take the site down.
+      Error::logException(($this->logger)()->get('drupal_kit'), $e);
+      return NULL;
     }
     finally {
       $this->resolving = FALSE;
@@ -163,7 +172,9 @@ class FrontPage implements ConfigFactoryOverrideInterface {
   public function getCacheableMetadata($name): CacheableMetadata {
     $metadata = new CacheableMetadata();
     if ($name === 'system.site' && !$this->resolving && $this->isEnabled()) {
-      $metadata->addCacheTags([self::CACHE_TAG]);
+      // No cache tag here: nearly every page prints the site name, and a new
+      // front page would clear them all. FrontPageSubscriber tags the pages
+      // that can be the front page.
       if ($this->languageOverride !== NULL) {
         $metadata->addCacheContexts(['languages:language_interface']);
       }
@@ -172,26 +183,53 @@ class FrontPage implements ConfigFactoryOverrideInterface {
   }
 
   /**
+   * Whether a path is the front page of a language, or can become it.
+   *
+   * The page in the setting of the site takes over when the picked page goes,
+   * and nothing about that page itself changes then. So its own address needs
+   * the tag before that.
+   *
+   * @param string $path
+   *   An internal path.
+   * @param string $langcode
+   *   The language.
+   */
+  public function isCandidate(string $path, string $langcode): bool {
+    $site = $this->languageOverride?->getOverride($langcode, 'system.site')->get('page.front')
+      ?? $this->configFactory()->getEditable('system.site')->get('page.front');
+    foreach ([$this->path($langcode), $site] as $front) {
+      if (is_string($front) && strtok($front, '?#') === $path) {
+        return TRUE;
+      }
+    }
+    return FALSE;
+  }
+
+  /**
    * Drops what is cached about the front page after a change of content.
    *
    * Two changes matter: the config page names another page, or the page that
-   * it names was published, unpublished, translated or deleted.
+   * it names was published, unpublished, translated or deleted. Another save
+   * of that page clears its own cache tag, and that is enough.
    *
    * @param \Drupal\Core\Entity\EntityInterface $entity
    *   The entity that was saved or deleted.
+   * @param bool $deleted
+   *   Whether it was deleted.
    */
-  public function entityChanged(EntityInterface $entity): void {
+  public function entityChanged(EntityInterface $entity, bool $deleted = FALSE): void {
     if (!$entity instanceof ContentEntityInterface || !$this->isEnabled()) {
       return;
     }
+    $original = $deleted ? NULL : $entity->getOriginal();
+    $original = $original instanceof ContentEntityInterface ? $original : NULL;
     $tags = [];
     if ($entity->getEntityTypeId() === 'config_pages') {
       if ($entity->bundle() !== $this->setting('config_page_type')) {
         return;
       }
-      $original = $entity->getOriginal();
       $after = $this->referenced($entity);
-      $before = $original instanceof ContentEntityInterface ? $this->referenced($original) : NULL;
+      $before = $original === NULL ? NULL : $this->referenced($original);
       // The same config page can hold other settings, such as the footer. A
       // save of those changes nothing here.
       if ($original !== NULL && $before?->id() === $after?->id()) {
@@ -199,12 +237,33 @@ class FrontPage implements ConfigFactoryOverrideInterface {
       }
       $tags = [...$before?->getCacheTags() ?? [], ...$after?->getCacheTags() ?? []];
     }
+    elseif ($original !== NULL && self::published($original) === self::published($entity)) {
+      return;
+    }
     elseif (!$this->isTarget($entity)) {
       return;
     }
     $this->configFactory()->reset('system.site');
     // The route provider keeps the path that `/` led to under route_match.
-    $this->cacheTagsInvalidator->invalidateTags(array_unique([self::CACHE_TAG, 'route_match', ...$tags]));
+    ($this->cacheTagsInvalidator)()->invalidateTags(array_unique([self::CACHE_TAG, 'route_match', ...$tags]));
+  }
+
+  /**
+   * The languages in which an entity is published.
+   *
+   * @return list<string>
+   *   The language codes, sorted.
+   */
+  protected static function published(ContentEntityInterface $entity): array {
+    $langcodes = array_filter(
+      array_map('strval', array_keys($entity->getTranslationLanguages())),
+      function (string $langcode) use ($entity): bool {
+        $translation = $entity->getTranslation($langcode);
+        return !$translation instanceof EntityPublishedInterface || $translation->isPublished();
+      },
+    );
+    sort($langcodes);
+    return $langcodes;
   }
 
   /**
@@ -276,7 +335,7 @@ class FrontPage implements ConfigFactoryOverrideInterface {
   /**
    * The language in which Drupal reads config now.
    */
-  protected function currentLangcode(): string {
+  public function currentLangcode(): string {
     return ($this->languageOverride?->getLanguage() ?? $this->languageDefault->get())->getId();
   }
 

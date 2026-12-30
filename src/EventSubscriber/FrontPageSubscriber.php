@@ -11,6 +11,7 @@ use Drupal\Core\Config\ConfigCrudEvent;
 use Drupal\Core\Config\ConfigEvents;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Path\CurrentPathStack;
+use Drupal\Core\Path\PathMatcherInterface;
 use Drupal\Core\Routing\CacheableRouteProviderInterface;
 use Drupal\Core\Routing\RouteProviderInterface;
 use Drupal\drupal_kit\Services\FeatureFlags;
@@ -30,6 +31,7 @@ class FrontPageSubscriber implements EventSubscriberInterface {
     protected ConfigFactoryInterface $configFactory,
     protected RouteProviderInterface $routeProvider,
     protected CurrentPathStack $currentPath,
+    protected PathMatcherInterface $pathMatcher,
     protected CacheTagsInvalidatorInterface $cacheTagsInvalidator,
   ) {}
 
@@ -56,21 +58,26 @@ class FrontPageSubscriber implements EventSubscriberInterface {
    */
   public function onRequest(RequestEvent $event): void {
     if ($this->routeProvider instanceof CacheableRouteProviderInterface && $this->frontPage->isEnabled()) {
-      $this->routeProvider->addExtraCacheKeyPart('drupal_kit_front_page', $this->path());
+      $this->routeProvider->addExtraCacheKeyPart(
+        'drupal_kit_front_page',
+        $this->frontPage->path($this->frontPage->currentLangcode()) ?? '',
+      );
     }
   }
 
   /**
-   * Marks a response that depends on which page is the front page.
+   * Marks a response of a page that is the front page or can become it.
    */
   public function onResponse(ResponseEvent $event): void {
     $response = $event->getResponse();
     if (!$response instanceof CacheableResponseInterface || !$this->frontPage->isEnabled()) {
       return;
     }
-    // The path, and not PathMatcher::isFrontPage(): an error page and a
-    // redirect of the front page have another route or none.
-    if ($this->currentPath->getPath($event->getRequest()) === $this->path()) {
+    // The path matcher alone is not enough: an error page and a redirect of the
+    // front page have another route or none. The path alone is not either: the
+    // setting of the site can hold an alias.
+    $path = $this->currentPath->getPath($event->getRequest());
+    if ($this->pathMatcher->isFrontPage() || $this->frontPage->isCandidate($path, $this->frontPage->currentLangcode())) {
       $response->addCacheableDependency((new CacheableMetadata())->addCacheTags([FrontPage::CACHE_TAG]));
     }
   }
@@ -81,18 +88,19 @@ class FrontPageSubscriber implements EventSubscriberInterface {
    * A page that was cached while the feature was off does not have the tag.
    */
   public function onConfigChange(ConfigCrudEvent $event): void {
-    if (in_array($event->getConfig()->getName(), [FeatureFlags::CONFIG_NAME, FrontPage::CONFIG_NAME], TRUE)) {
+    $config = $event->getConfig();
+    $flag = FeatureFlags::FLAG_FRONT_PAGE_PER_LANGUAGE;
+    $changed = match ($config->getName()) {
+      FrontPage::CONFIG_NAME => $this->frontPage->isEnabled(),
+      // The object holds other flags too, and a flag that is declared as
+      // FALSE changes nothing.
+      FeatureFlags::CONFIG_NAME => (bool) $config->getOriginal($flag) !== (!$config->isNew() && $config->get($flag)),
+      default => FALSE,
+    };
+    if ($changed) {
       $this->configFactory->reset('system.site');
       $this->cacheTagsInvalidator->invalidateTags(['rendered', 'http_response', 'route_match']);
     }
-  }
-
-  /**
-   * The path of the front page, without a query string.
-   */
-  protected function path(): string {
-    $front = (string) $this->configFactory->get('system.site')->get('page.front');
-    return strtok($front, '?#') ?: '';
   }
 
 }
