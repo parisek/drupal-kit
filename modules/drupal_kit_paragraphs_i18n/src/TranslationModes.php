@@ -214,13 +214,14 @@ final class TranslationModes {
   /**
    * Links the languages again whose source is not a language of the page.
    *
-   * Without this they would take from it again when someone adds it back.
+   * Without this they would take from it again when someone adds it back. An
+   * own list stays: a switch leaves none here, so it is data of the site.
    */
   public function resetLostSources(NodeInterface $node): void {
     foreach (array_keys($node->getTranslationLanguages()) as $langcode) {
       $translation = $node->getTranslation($langcode);
       if ($this->mode($translation) === self::TAKE && $this->source($translation) === NULL) {
-        $this->reset($translation);
+        $translation->set(self::MODE, self::SHARE)->set(self::SOURCE, NULL);
       }
     }
   }

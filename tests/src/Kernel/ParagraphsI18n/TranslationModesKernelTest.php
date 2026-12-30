@@ -262,6 +262,25 @@ final class TranslationModesKernelTest extends ParagraphsI18nKernelTestBase {
   }
 
   /**
+   * Data that the switch did not make: a list next to a lost source.
+   */
+  public function testLostSourceKeepsTheOwnList(): void {
+    $node = $this->createPage();
+    $own = Paragraph::create(['type' => 'text', 'langcode' => 'at', 'field_text' => 'Alt']);
+    $node->getTranslation('at')
+      ->set(TranslationModes::MODE, TranslationModes::TAKE)
+      ->set(TranslationModes::SOURCE, 'en')
+      ->set(TranslationModes::OWN, [$own]);
+    // A sync saves what it gets.
+    $node->setSyncing(TRUE);
+    $node = $this->saveRevision($node);
+    $this->assertSame(TranslationModes::TAKE, $this->modes->mode($node->getTranslation('at')));
+    $node = $this->saveRevision($node->setTitle('Jiná'));
+    $this->assertSame(TranslationModes::SHARE, $this->modes->mode($node->getTranslation('at')));
+    $this->assertCount(1, $node->getTranslation('at')->get(TranslationModes::OWN));
+  }
+
+  /**
    * A shared list with items per language needs no switch.
    */
   public function testTranslatableSharedList(): void {

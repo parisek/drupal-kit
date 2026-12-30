@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\drupal_kit_paragraphs_i18n\Form;
 
 use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Component\Render\PlainTextOutput;
 use Drupal\Component\Serialization\Json;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
@@ -285,11 +286,18 @@ final class SwitchModeForm extends FormBase {
    * who may only make drafts would change a published page.
    */
   private function validateChange(ModeChange $change, FormStateInterface $form_state): bool {
-    $violations = $change->node->getTranslation($change->langcode)->validate();
-    foreach ($violations as $violation) {
-      $form_state->setErrorByName('', $violation->getMessage());
+    $node = $change->node->getTranslation($change->langcode);
+    $messages = [];
+    foreach ($node->validate() as $violation) {
+      $name = explode('.', $violation->getPropertyPath())[0];
+      $label = $node->hasField($name) ? $node->getFieldDefinition($name)?->getLabel() . ': ' : '';
+      $messages[] = $label . PlainTextOutput::renderFromHtml($violation->getMessage());
     }
-    return count($violations) === 0;
+    if ($messages !== []) {
+      // A form keeps one error per element.
+      $form_state->setErrorByName('', implode(' ', $messages));
+    }
+    return $messages === [];
   }
 
   /**

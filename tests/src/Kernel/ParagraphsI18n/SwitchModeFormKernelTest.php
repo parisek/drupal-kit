@@ -198,6 +198,23 @@ final class SwitchModeFormKernelTest extends ParagraphsI18nKernelTestBase {
   }
 
   /**
+   * A page that is not valid says which fields are wrong.
+   */
+  public function testInvalidPage(): void {
+    $node = $this->createPage();
+    foreach (['field_first' => 'First', 'field_second' => 'Second'] as $name => $label) {
+      $this->addField('node', 'page', $name, 'string', TRUE);
+      $field = FieldConfig::loadByName('node', 'page', $name);
+      $this->assertInstanceOf(FieldConfig::class, $field);
+      $field->setRequired(TRUE)->setLabel($label)->save();
+    }
+    $state = $this->submit($this->reload($node), new FormState(), 'Show what changes', ['mode' => TranslationModes::MODIFY]);
+    $errors = implode(' ', array_map('strval', $state->getErrors()));
+    $this->assertStringContainsString('First: ', $errors);
+    $this->assertStringContainsString('Second: ', $errors);
+  }
+
+  /**
    * The switch of a published page needs the right to publish it.
    */
   public function testWorkflow(): void {
