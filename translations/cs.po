@@ -137,3 +137,111 @@ msgstr "Implementace Drupalu pro komponentu <strong>@template</strong> potřebuj
 
 msgid "Paragraph displays still use the paragraph_component field. Switch each back first: @commands"
 msgstr "Zobrazení odstavců stále používají pole paragraph_component. Nejdříve každé přepněte zpět: @commands"
+
+msgid "This content type has no fields for paragraphs per language."
+msgstr "Tento typ obsahu nemá pole pro odstavce podle jazyka."
+
+msgid "This content type does not offer the mode %mode."
+msgstr "Tento typ obsahu nenabízí režim %mode."
+
+msgid "This page has no translation in the language %langcode."
+msgstr "Tato stránka nemá překlad v jazyce %langcode."
+
+msgid "The shared paragraphs belong to the default language of the page, so it cannot leave them."
+msgstr "Společné odstavce patří výchozímu jazyku stránky, proto se od nich nemůže odpojit."
+
+msgid "This language has a draft that is not published. Publish it or discard it first, because it holds the old paragraphs."
+msgstr "Tento jazyk má nepublikovaný koncept. Nejdříve ho publikujte nebo zahoďte, protože obsahuje původní odstavce."
+
+msgid "Only a language that shows the paragraphs of another language has a source."
+msgstr "Zdroj má jen jazyk, který zobrazuje odstavce jiného jazyka."
+
+msgid "Choose another language of this page to take the paragraphs from."
+msgstr "Vyberte jiný jazyk této stránky, ze kterého se odstavce převezmou."
+
+msgid "The language %langcode shows the paragraphs of another language itself. Choose that one."
+msgstr "Jazyk %langcode sám zobrazuje odstavce jiného jazyka. Vyberte ten."
+
+msgid "The language %langcode shows the paragraphs of this language. Switch it first."
+msgstr "Jazyk %langcode zobrazuje odstavce tohoto jazyka. Nejdříve přepněte jej."
+
+msgid "The own paragraphs of a language do not allow the paragraph type %type. Allow it in the settings of the field %field."
+msgstr "Vlastní odstavce jazyka nepovolují typ odstavce %type. Povolte ho v nastavení pole %field."
+
+msgid "Shared paragraphs (default language)"
+msgstr "Společné odstavce (výchozí jazyk)"
+
+msgid "Switch paragraphs"
+msgstr "Přepnout odstavce"
+
+msgid "What it shows"
+msgstr "Co zobrazuje"
+
+msgid "Number of paragraphs"
+msgstr "Počet odstavců"
+
+msgid "Own paragraphs"
+msgstr "Vlastní odstavce"
+
+msgid "Paragraphs of the language @langcode"
+msgstr "Odstavce jazyka @langcode"
+
+msgid "Paragraphs of another language"
+msgstr "Odstavce jiného jazyka"
+
+msgid "Shared paragraphs"
+msgstr "Společné odstavce"
+
+msgid "Own paragraphs of a language"
+msgstr "Vlastní odstavce jazyka"
+
+msgid "Paragraphs that only one language has. Editors can add and remove them in a translation."
+msgstr "Odstavce, které má jen jeden jazyk. Editoři je mohou v překladu přidávat a odebírat."
+
+msgid "What the language @language shows"
+msgstr "Co zobrazuje jazyk @language"
+
+msgid "Take the paragraphs from"
+msgstr "Převzít odstavce z jazyka"
+
+msgid "Show what changes"
+msgstr "Ukázat, co se změní"
+
+msgid "What changes"
+msgstr "Co se změní"
+
+msgid "@language: @from → @to"
+msgstr "@language: @from → @to"
+
+msgid "Copied into the own paragraphs of the language"
+msgstr "Zkopíruje se do vlastních odstavců jazyka"
+
+msgid "No longer shown; they stay in the revisions of the page"
+msgstr "Přestane se zobrazovat; zůstane v revizích stránky"
+
+msgid "Without a translation: the text of the default language shows, or nothing"
+msgstr "Bez překladu: zobrazí se text výchozího jazyka, nebo nic"
+
+msgid "The language already shows this. Choose something else."
+msgstr "Jazyk už tohle zobrazuje. Vyberte něco jiného."
+
+msgid "Someone changed the page in the meantime. Go back and look at the changes again."
+msgstr "Stránku mezitím někdo změnil. Vraťte se a podívejte se na změny znovu."
+
+msgid "Paragraphs of the language @langcode: @mode"
+msgstr "Odstavce jazyka @langcode: @mode"
+
+msgid "The paragraphs of the language were switched."
+msgstr "Odstavce jazyka byly přepnuty."
+
+msgid "Paragraphs per language"
+msgstr "Odstavce podle jazyka"
+
+msgid "Paragraphs of a language"
+msgstr "Odstavce jazyka"
+
+msgid "Menu locations"
+msgstr "Umístění menu"
+
+msgid "Locations"
+msgstr "Umístění"

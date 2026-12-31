@@ -1,0 +1,6 @@
+name: "Drupal Kit Paragraphs per language test"
+type: module
+description: "Denies the update of some languages of a page."
+core_version_requirement: ^11.4
+package: Testing
+hidden: true

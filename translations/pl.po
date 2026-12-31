@@ -137,3 +137,111 @@ msgstr "Implementacja Drupala dla komponentu <strong>@template</strong> wymaga p
 
 msgid "Paragraph displays still use the paragraph_component field. Switch each back first: @commands"
 msgstr "Wyświetlenia akapitów nadal używają pola paragraph_component. Najpierw przełącz każde z powrotem: @commands"
+
+msgid "This content type has no fields for paragraphs per language."
+msgstr "Ten typ zawartości nie ma pól dla akapitów według języka."
+
+msgid "This content type does not offer the mode %mode."
+msgstr "Ten typ zawartości nie oferuje trybu %mode."
+
+msgid "This page has no translation in the language %langcode."
+msgstr "Ta strona nie ma tłumaczenia w języku %langcode."
+
+msgid "The shared paragraphs belong to the default language of the page, so it cannot leave them."
+msgstr "Wspólne akapity należą do domyślnego języka strony, dlatego nie może się on od nich odłączyć."
+
+msgid "This language has a draft that is not published. Publish it or discard it first, because it holds the old paragraphs."
+msgstr "Ten język ma nieopublikowany szkic. Najpierw go opublikuj lub odrzuć, ponieważ zawiera stare akapity."
+
+msgid "Only a language that shows the paragraphs of another language has a source."
+msgstr "Źródło ma tylko język, który pokazuje akapity innego języka."
+
+msgid "Choose another language of this page to take the paragraphs from."
+msgstr "Wybierz inny język tej strony, z którego mają pochodzić akapity."
+
+msgid "The language %langcode shows the paragraphs of another language itself. Choose that one."
+msgstr "Język %langcode sam pokazuje akapity innego języka. Wybierz tamten."
+
+msgid "The language %langcode shows the paragraphs of this language. Switch it first."
+msgstr "Język %langcode pokazuje akapity tego języka. Najpierw przełącz tamten."
+
+msgid "The own paragraphs of a language do not allow the paragraph type %type. Allow it in the settings of the field %field."
+msgstr "Własne akapity języka nie dopuszczają typu akapitu %type. Dopuść go w ustawieniach pola %field."
+
+msgid "Shared paragraphs (default language)"
+msgstr "Wspólne akapity (język domyślny)"
+
+msgid "Switch paragraphs"
+msgstr "Przełącz akapity"
+
+msgid "What it shows"
+msgstr "Co pokazuje"
+
+msgid "Number of paragraphs"
+msgstr "Liczba akapitów"
+
+msgid "Own paragraphs"
+msgstr "Własne akapity"
+
+msgid "Paragraphs of the language @langcode"
+msgstr "Akapity języka @langcode"
+
+msgid "Paragraphs of another language"
+msgstr "Akapity innego języka"
+
+msgid "Shared paragraphs"
+msgstr "Wspólne akapity"
+
+msgid "Own paragraphs of a language"
+msgstr "Własne akapity języka"
+
+msgid "Paragraphs that only one language has. Editors can add and remove them in a translation."
+msgstr "Akapity, które ma tylko jeden język. Redaktorzy mogą je dodawać i usuwać w tłumaczeniu."
+
+msgid "What the language @language shows"
+msgstr "Co pokazuje język @language"
+
+msgid "Take the paragraphs from"
+msgstr "Weź akapity z języka"
+
+msgid "Show what changes"
+msgstr "Pokaż, co się zmieni"
+
+msgid "What changes"
+msgstr "Co się zmieni"
+
+msgid "@language: @from → @to"
+msgstr "@language: @from → @to"
+
+msgid "Copied into the own paragraphs of the language"
+msgstr "Zostanie skopiowane do własnych akapitów języka"
+
+msgid "No longer shown; they stay in the revisions of the page"
+msgstr "Nie będzie już pokazywane; pozostanie w wersjach strony"
+
+msgid "Without a translation: the text of the default language shows, or nothing"
+msgstr "Bez tłumaczenia: pokaże się tekst języka domyślnego albo nic"
+
+msgid "The language already shows this. Choose something else."
+msgstr "Język już to pokazuje. Wybierz coś innego."
+
+msgid "Someone changed the page in the meantime. Go back and look at the changes again."
+msgstr "Ktoś w międzyczasie zmienił stronę. Wróć i obejrzyj zmiany ponownie."
+
+msgid "Paragraphs of the language @langcode: @mode"
+msgstr "Akapity języka @langcode: @mode"
+
+msgid "The paragraphs of the language were switched."
+msgstr "Akapity języka zostały przełączone."
+
+msgid "Paragraphs per language"
+msgstr "Akapity według języka"
+
+msgid "Paragraphs of a language"
+msgstr "Akapity języka"
+
+msgid "Menu locations"
+msgstr "Położenia menu"
+
+msgid "Locations"
+msgstr "Położenia"

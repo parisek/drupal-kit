@@ -1,0 +1,27 @@
+drupal_kit_paragraphs_i18n.overview:
+  path: "/node/{node}/paragraph-languages"
+  defaults:
+    _controller: '\Drupal\drupal_kit_paragraphs_i18n\Controller\ModeOverview::build'
+    _title: "Paragraphs per language"
+  requirements:
+    _custom_access: '\Drupal\drupal_kit_paragraphs_i18n\Controller\ModeOverview::access'
+    node: \d+
+  options:
+    _admin_route: true
+    parameters:
+      node:
+        type: entity:node
+
+drupal_kit_paragraphs_i18n.switch:
+  path: "/node/{node}/paragraph-languages/{langcode}"
+  defaults:
+    _form: '\Drupal\drupal_kit_paragraphs_i18n\Form\SwitchModeForm'
+    _title: "Paragraphs of a language"
+  requirements:
+    _custom_access: '\Drupal\drupal_kit_paragraphs_i18n\Form\SwitchModeForm::access'
+    node: \d+
+  options:
+    _admin_route: true
+    parameters:
+      node:
+        type: entity:node
