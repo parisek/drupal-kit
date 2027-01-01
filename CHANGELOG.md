@@ -14,6 +14,10 @@ All notable changes to this project are documented in this file. The format foll
 
 - **The commands print only `yaml`, `json` and `table`** (#197) — `--format` no longer takes the other formats of Drush (`csv`, `list`, `php` and more), and `--fields`, `--field` and `--filter` are gone. The default stays `yaml`. `drupal-kit:paragraph-map --format=table` works now; it failed before. An option that takes a value now needs one: `--update` alone is an error, and was ignored before. Drush older than 13.7 does not list the commands any more: use `dr` or update Drush.
 
+### Security
+
+- **The YouTube filter checks the link before it builds the iframe** — the filter put a part of the link into the HTML of the iframe with no check, so a person who may write in such a text format could add markup that the format does not allow. It also took any link with "youtu" in it. The filter now takes only the hosts `youtube.com`, `youtube-nocookie.com` and `youtu.be` with their subdomains, and a video ID of letters, digits, `-` and `_`. Any other link stays text. The markup of a valid link does not change. A time after `#` is no longer a part of the address of the iframe. Filtered text is cached: rebuild the cache after the update.
+
 ### Fixed
 
 - **The test suite runs on Drupal 11.5 again** — with Drupal 11.5.1 nearly every kernel test failed in CI, also on `main`. `scripts/dev-link-module.sh` now creates `web/sites/simpletest`, the directory of the SQLite test database; run it again in an existing checkout. Three tests follow changes in core: `text_with_summary` is a module of its own, a formatted text field needs the `filter` module, and a translated string can no longer be NULL. No change of the module itself.

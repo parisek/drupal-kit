@@ -46,7 +46,7 @@ drush en drupal_kit
 
 **Filters**
 
-`FilterImage`, `FilterLinks`, `FilterTable`, `FilterTypography`, `FilterYoutube` — [text format filters](https://www.drupal.org/docs/drupal-apis/filter-api/overview) that normalize editor output into PORTA's component shape.
+`FilterImage`, `FilterLinks`, `FilterTable`, `FilterTypography`, `FilterYoutube` — [text format filters](https://www.drupal.org/docs/drupal-apis/filter-api/overview) that normalize editor output into PORTA's component shape. `FilterYoutube` embeds a paragraph that holds only a `?v=` link to `youtube.com`, `youtube-nocookie.com` or `youtu.be`; any other link stays text.
 
 ### Orientation-aware variants
 

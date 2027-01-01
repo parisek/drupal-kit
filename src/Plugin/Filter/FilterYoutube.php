@@ -39,20 +39,20 @@ class FilterYoutube extends FilterBase {
     foreach ($nodes as $node) {
       if (is_string($node->nodeValue)) {
         if (filter_var($node->nodeValue, FILTER_VALIDATE_URL)) {
-          if (strpos($node->nodeValue, 'youtu') !== FALSE) {
-            // Find youtube ID.
-            preg_match('/[\?\&]v=([^\?\&]+)/', $node->nodeValue, $matches);
-            if (!empty($matches[1])) {
-              // Create wrapper.
-              $html_new = '<div class="ratio ratio-16x9 mb-4"><iframe src="https://www.youtube.com/embed/' . $matches[1] . '?rel=0" loading="lazy" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>';
-              // Replace DOM element.
-              $new = new \DOMDocument();
-              @$new->loadHTML($html_new, LIBXML_HTML_NODEFDTD | LIBXML_HTML_NOIMPLIED);
-              $new_node = $document->importNode($new->documentElement, TRUE);
-              if ($node->parentNode) {
-                $node->parentNode->replaceChild($new_node, $node);
-              }
-            }
+          // The address is text of an editor. Only a real YouTube host and an
+          // ID of the characters YouTube uses give an iframe.
+          $host = (string) parse_url($node->nodeValue, PHP_URL_HOST);
+          if (preg_match('/(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be)$/iD', $host)
+            && preg_match('/[?&]v=([A-Za-z0-9_-]+)(?=[?&#]|$)/D', $node->nodeValue, $matches)) {
+            $iframe = $document->createElement('iframe');
+            $iframe->setAttribute('src', 'https://www.youtube.com/embed/' . $matches[1] . '?rel=0');
+            $iframe->setAttribute('loading', 'lazy');
+            $iframe->setAttribute('allow', 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture');
+            $iframe->setAttribute('allowfullscreen', '');
+            $wrapper = $document->createElement('div');
+            $wrapper->setAttribute('class', 'ratio ratio-16x9 mb-4');
+            $wrapper->appendChild($iframe);
+            $node->parentNode?->replaceChild($wrapper, $node);
           }
         }
       }
