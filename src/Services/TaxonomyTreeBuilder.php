@@ -75,6 +75,13 @@ class TaxonomyTreeBuilder {
 
     $terms = $term_storage->loadTree($vocabulary, 0, NULL, TRUE);
 
+    // The language decides which terms are in the list and what they show. It
+    // also decides that a list is empty, so the context is added before the
+    // loop.
+    if (($params['disable_translation'] ?? NULL) !== TRUE) {
+      $this->cacheMetadata->addCacheContexts(['languages:' . LanguageInterface::TYPE_CONTENT]);
+    }
+
     $term_map = [];
     $children_map = [];
 

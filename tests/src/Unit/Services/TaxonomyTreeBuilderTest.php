@@ -3,6 +3,8 @@
 namespace Drupal\Tests\drupal_kit\Unit\Services;
 
 use Drupal\Core\Cache\Cache;
+use Drupal\Core\Cache\Context\CacheContextsManager;
+use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Language\LanguageInterface;
@@ -53,6 +55,14 @@ class TaxonomyTreeBuilderTest extends TestCase {
   protected function setUp(): void {
     parent::setUp();
 
+    // CacheableMetadata::addCacheContexts() validates its tokens through
+    // \Drupal::service('cache_contexts_manager').
+    $cache_contexts_manager = $this->createMock(CacheContextsManager::class);
+    $cache_contexts_manager->method('assertValidTokens')->willReturn(TRUE);
+    $container = new ContainerBuilder();
+    $container->set('cache_contexts_manager', $cache_contexts_manager);
+    \Drupal::setContainer($container);
+
     $this->entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
     $this->languageManager = $this->createMock(LanguageManagerInterface::class);
 
@@ -64,6 +74,16 @@ class TaxonomyTreeBuilderTest extends TestCase {
       $this->entityTypeManager,
       $this->languageManager,
     );
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function tearDown(): void {
+    if (\Drupal::hasContainer()) {
+      \Drupal::unsetContainer();
+    }
+    parent::tearDown();
   }
 
   /**
@@ -126,6 +146,30 @@ class TaxonomyTreeBuilderTest extends TestCase {
     $this->assertContains('taxonomy_term:1', $tags);
     $this->assertNotContains('taxonomy_term:2', $tags);
     $this->assertContains('taxonomy_term_list:support_category', $tags);
+  }
+
+  /**
+   * The list depends on the content language, also when it is empty.
+   *
+   * @covers ::build
+   */
+  public function testAddsContentLanguageContext(): void {
+    $this->stubStorage([]);
+
+    $this->assertSame([], $this->builder->build('support_category'));
+    $this->assertSame(['languages:language_content'], $this->builder->collectCacheMetadata()->getCacheContexts());
+  }
+
+  /**
+   * Without the translation check the language does not decide anything.
+   *
+   * @covers ::build
+   */
+  public function testNoLanguageContextWithoutTranslation(): void {
+    $this->stubStorage([$this->makeTerm(1, 'Alpha')]);
+
+    $this->assertCount(1, $this->builder->build('support_category', ['disable_translation' => TRUE]));
+    $this->assertSame([], $this->builder->collectCacheMetadata()->getCacheContexts());
   }
 
   /**
