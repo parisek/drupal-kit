@@ -40,7 +40,7 @@
         "drupal/paragraphs": "^1.18",
         "drupal/scheduler": "^2.3",
         "drupal/webform": "^6.3",
-        "drush/drush": "^15.0",
+        "drush/drush": "^13.0",
         "ergebnis/composer-normalize": "^2.47",
         "mglaman/phpstan-drupal": "^2.0",
         "phpstan/phpstan": "^2.0",
