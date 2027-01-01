@@ -30,7 +30,7 @@
     "require-dev": {
         "composer/installers": "^2.0",
         "drupal/address": "^2.0",
-        "drupal/coder": "^8.3",
+        "drupal/coder": "^9.0",
         "drupal/commerce": "^3.0",
         "drupal/core-dev": "^11.4",
         "drupal/file_mdm": "^3.0",
@@ -40,7 +40,7 @@
         "drupal/paragraphs": "^1.18",
         "drupal/scheduler": "^2.3",
         "drupal/webform": "^6.3",
-        "drush/drush": "^13.0",
+        "drush/drush": "^15.0",
         "ergebnis/composer-normalize": "^2.47",
         "mglaman/phpstan-drupal": "^2.0",
         "phpstan/phpstan": "^2.0",
