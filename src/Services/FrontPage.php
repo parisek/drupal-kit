@@ -58,6 +58,11 @@ class FrontPage implements ConfigFactoryOverrideInterface {
   protected bool $resolving = FALSE;
 
   /**
+   * Whether something read system.site during the lookup.
+   */
+  protected bool $readWhileResolving = FALSE;
+
+  /**
    * Constructs the service.
    *
    * @param \Closure $configFactory
@@ -131,6 +136,12 @@ class FrontPage implements ConfigFactoryOverrideInterface {
     }
     finally {
       $this->resolving = FALSE;
+      if ($this->readWhileResolving) {
+        // That read got the setting of the site, and the config factory would
+        // give the same object to everyone for the rest of the request.
+        $this->readWhileResolving = FALSE;
+        $this->configFactory()->reset('system.site');
+      }
     }
   }
 
@@ -145,6 +156,10 @@ class FrontPage implements ConfigFactoryOverrideInterface {
    */
   public function loadOverrides($names): array {
     if (!in_array('system.site', $names, TRUE)) {
+      return [];
+    }
+    if ($this->resolving) {
+      $this->readWhileResolving = TRUE;
       return [];
     }
     $path = $this->path($this->currentLangcode());
@@ -210,7 +225,8 @@ class FrontPage implements ConfigFactoryOverrideInterface {
    *
    * Two changes matter: the config page names another page, or the page that
    * it names was published, unpublished, translated or deleted. Another save
-   * of that page clears its own cache tag, and that is enough.
+   * of that page clears its own cache tag, and that is enough. A draft
+   * changes nothing that visitors see.
    *
    * @param \Drupal\Core\Entity\EntityInterface $entity
    *   The entity that was saved or deleted.
@@ -237,7 +253,12 @@ class FrontPage implements ConfigFactoryOverrideInterface {
       }
       $tags = [...$before?->getCacheTags() ?? [], ...$after?->getCacheTags() ?? []];
     }
-    elseif ($original !== NULL && self::published($original) === self::published($entity)) {
+    elseif (!$entity->isDefaultRevision() && !$deleted) {
+      return;
+    }
+    // The original is the revision that was loaded. When that is a draft, it
+    // does not tell what visitors saw before.
+    elseif ($original?->isDefaultRevision() && self::published($original) === self::published($entity)) {
       return;
     }
     elseif (!$this->isTarget($entity)) {

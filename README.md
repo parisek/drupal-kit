@@ -547,7 +547,7 @@ front_page_per_language: true
 
 The kit overrides `system.site:page.front` for the reader only. So the address of the language (`/`, `/cs`), "is front page", the breadcrumb, the redirect from the page's own address (Redirect module) and the sitemap follow the field, and a config export does not change. The picked page wins over a translated `page.front`; a `$config` line in `settings.php` wins over both.
 
-The setting of the site stays when the field is empty, or when the page is deleted, not published, not translated into that language or closed to an anonymous visitor. A type with another context, such as a domain, is not supported.
+The setting of the site stays when the field is empty, or when the page is deleted, not published, not translated into that language or closed to an anonymous visitor. A type with another context, such as a domain, is not supported. The fallback language of a config page type is not followed: a language with no page of its own gets the setting of the site.
 
 A change of the field clears the cached front page, and so does a picked page that is published, unpublished, translated or deleted. Other pages stay cached. If the lookup fails, the setting of the site counts and the log has the error. The sitemap follows at its next generation.
 

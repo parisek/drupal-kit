@@ -19,9 +19,6 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 /**
  * The key of the route cache holds the front page.
  *
- * A kernel test cannot show it: it swaps the route provider for one without a
- * cache.
- *
  * @group drupal_kit
  */
 class FrontPageSubscriberTest extends UnitTestCase {
