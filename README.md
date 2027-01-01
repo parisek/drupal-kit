@@ -119,6 +119,9 @@ Guarantees:
   a bundle before its fields, …) — you don't have to list them in order.
   A dependency that is neither in your list nor already active is reported
   `ERROR`.
+- **The ID must match the name.** The entity API saves a config entity under
+  the ID in the file, not under the file name. A file to create or update whose
+  ID differs from its name (a copy that kept the old ID) is reported `ERROR`.
 - **All or nothing only through `applySlice()`.** `apply()` and the CLI write
   every `CREATE`/`UPDATE` entry of the plan, even when another entry of the
   same plan is `ERROR` or `REFUSE`. `applySlice()` writes nothing in that case

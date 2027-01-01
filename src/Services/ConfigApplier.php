@@ -9,7 +9,9 @@ use Drupal\Component\Serialization\Yaml;
 use Drupal\Component\Uuid\Uuid;
 use Drupal\Core\Config\ConfigException;
 use Drupal\Core\Config\Entity\ConfigEntityInterface;
+use Drupal\Core\Config\Entity\ConfigEntityStorage;
 use Drupal\Core\Config\Entity\ConfigEntityStorageInterface;
+use Drupal\Core\Config\Entity\ConfigEntityTypeInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ConfigManagerInterface;
 use Drupal\Core\Config\Entity\ConfigDependencyManager;
@@ -127,6 +129,14 @@ class ConfigApplier {
         $plan[] = ['name' => $name, 'action' => self::ACTION_ERROR, 'reason' => 'could not be decoded'];
         continue;
       }
+      // Skipped config is not checked: nothing writes it.
+      if (!$this->activeStorage->exists($name) || in_array($name, $updateAllowed, TRUE)) {
+        $mismatch = $this->idMismatch($name, $decoded);
+        if ($mismatch !== NULL) {
+          $plan[] = ['name' => $name, 'action' => self::ACTION_ERROR, 'reason' => $mismatch];
+          continue;
+        }
+      }
       $data[$name] = $decoded;
     }
 
@@ -183,6 +193,56 @@ class ConfigApplier {
     }
 
     return $plan;
+  }
+
+  /**
+   * Says why a record would not be saved under its config name, if so.
+   *
+   * The entity API builds the config name from the ID of the entity, not from
+   * the file name. A copied file that kept the old ID would fail halfway
+   * through the write, create a config nobody listed, or rename the active one.
+   *
+   * The ID comes from an entity object that is never saved, because a field or
+   * a display computes it from other keys and can lack the ID key.
+   *
+   * @param string $name
+   *   The config name.
+   * @param array<string, mixed> $data
+   *   The decoded config.
+   *
+   * @return string|null
+   *   The ERROR reason, or NULL when the ID matches, the config is not an
+   *   entity, or the entity class cannot read the record at plan time.
+   */
+  protected function idMismatch(string $name, array $data): ?string {
+    $entityTypeId = $this->configManager->getEntityTypeIdByName($name);
+    if ($entityTypeId === NULL) {
+      return NULL;
+    }
+    $entityType = $this->entityTypeManager->getDefinition($entityTypeId);
+    if (!$entityType instanceof ConfigEntityTypeInterface) {
+      return NULL;
+    }
+    $class = $entityType->getClass();
+    try {
+      $entity = new $class($data, $entityTypeId);
+      if (!$entity instanceof ConfigEntityInterface) {
+        return NULL;
+      }
+      $id = $entity->id();
+    }
+    catch (\Throwable) {
+      // The constructor can need config that an earlier entry creates, so this
+      // is not proof of a bad record. The write reports it, as before.
+      return NULL;
+    }
+    $expected = ConfigEntityStorage::getIDFromConfigName($name, $entityType->getConfigPrefix());
+    if ((string) $id === $expected) {
+      return NULL;
+    }
+    return (string) $id === ''
+      ? "holds no ID, the name needs \"$expected\""
+      : "holds the ID \"$id\", the name needs \"$expected\"";
   }
 
   /**

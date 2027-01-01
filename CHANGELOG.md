@@ -21,6 +21,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- **`ConfigApplier` refuses a file whose ID does not match its config name** — the plan accepted a copied config file that kept the ID of the original. The write then failed in the middle, with the entries before it already written, or saved the config under the other name. Such an entry is now `ERROR` in the plan, so `applySlice()` stops before the first write. `apply()` and `kit:config-apply` report the entry and still write the others, as with each `ERROR`. Where such a file made the command fail before, it now prints the `ERROR` row and ends with exit code 0, so read the rows. A config that exists and is not in the update list is not checked. No change is needed on a site with correct files.
 - **The test suite runs on Drupal 11.5 again** — with Drupal 11.5.1 nearly every kernel test failed in CI, also on `main`. `scripts/dev-link-module.sh` now creates `web/sites/simpletest`, the directory of the SQLite test database; run it again in an existing checkout. Three tests follow changes in core: `text_with_summary` is a module of its own, a formatted text field needs the `filter` module, and a translated string can no longer be NULL. No change of the module itself.
 
 ## [3.7.5] — 2026-12-10
