@@ -120,5 +120,5 @@ Resolve only threads whose underlying concern the latest commit actually address
 
 - **PHP**: PSR-12, strict types where the file already declares them, `final` classes where ownership allows.
 - **Comments**: WHY, not WHAT — hidden constraints, subtle invariants, workarounds for specific bugs. Don't reference PRs, issues, or call sites in code; those belong in commit messages / CHANGELOG and rot in source over time.
-- **PHPStan**: ratcheted to level 5 with a `phpstan-baseline.neon` for legacy debt. New errors outside the baseline fail CI.
+- **PHPStan**: at level 8 with a `phpstan-baseline.neon` for legacy debt. New errors outside the baseline fail CI.
 - **Tests**: deterministic + offline. No network, no consumer site required.

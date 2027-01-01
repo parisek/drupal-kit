@@ -724,7 +724,7 @@ Limits you should know:
 
 ### Commands
 
-Each command runs with `dr`, and with `drush` up to Drush 13. `--format` is `yaml` (the default), `json` or `table`.
+Each command runs with `dr`, and with `drush` from Drush 13.7 on. Drush 15 has only `dr`. `--format` is `yaml` (the default), `json` or `table`.
 
 | Command | What it does |
 | --- | --- |
