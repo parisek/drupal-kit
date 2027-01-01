@@ -159,6 +159,18 @@ msgstr "Zdroj má jen jazyk, který zobrazuje odstavce jiného jazyka."
 msgid "Choose another language of this page to take the paragraphs from."
 msgstr "Vyberte jiný jazyk této stránky, ze kterého se odstavce převezmou."
 
+msgid "The language %langcode is not published, and a published language cannot show its paragraphs. Publish it first."
+msgstr "Jazyk %langcode není publikovaný a publikovaný jazyk nemůže zobrazovat jeho odstavce. Nejdřív ho publikujte."
+
+msgid "Shared paragraphs, because the language @langcode is not published"
+msgstr "Společné odstavce, protože jazyk @langcode není publikovaný"
+
+msgid "This language takes its paragraphs from the language %langcode, which is not published. Until it is, the shared paragraphs show."
+msgstr "Tento jazyk přebírá odstavce z jazyka %langcode, který není publikovaný. Dokud publikovaný nebude, zobrazují se společné odstavce."
+
+msgid "You may not view this page in the language %langcode, so you cannot use its paragraphs."
+msgstr "Tuto stránku nesmíte zobrazit v jazyce %langcode, proto nemůžete použít její odstavce."
+
 msgid "The language %langcode shows the paragraphs of another language itself. Choose that one."
 msgstr "Jazyk %langcode sám zobrazuje odstavce jiného jazyka. Vyberte ten."
 

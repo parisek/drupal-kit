@@ -91,7 +91,9 @@ class FrontPageSubscriber implements EventSubscriberInterface {
     $config = $event->getConfig();
     $flag = FeatureFlags::FLAG_FRONT_PAGE_PER_LANGUAGE;
     $changed = match ($config->getName()) {
-      FrontPage::CONFIG_NAME => $this->frontPage->isEnabled(),
+      FrontPage::CONFIG_NAME,
+      // The contexts of the type decide which config page a language reads.
+      'config_pages.type.' . $this->configFactory->get(FrontPage::CONFIG_NAME)->get('config_page_type') => $this->frontPage->isEnabled(),
       // The object holds other flags too, and a flag that is declared as
       // FALSE changes nothing.
       FeatureFlags::CONFIG_NAME => (bool) $config->getOriginal($flag) !== (!$config->isNew() && $config->get($flag)),

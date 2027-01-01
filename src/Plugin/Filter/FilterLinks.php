@@ -52,6 +52,8 @@ class FilterLinks extends FilterBase implements ContainerFactoryPluginInterface 
    */
   public function process($text, $langcode) {
     $result = new FilterProcessResult($text);
+    // The host of the request decides which link is external.
+    $result->addCacheContexts(['url.site']);
 
     $html_dom = Html::load($text);
     $links = $html_dom->getElementsByTagName('a');

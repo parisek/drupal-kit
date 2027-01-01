@@ -13,6 +13,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\drupal_kit_paragraphs_i18n\Controller\ModeOverview;
 use Drupal\drupal_kit_paragraphs_i18n\ModeChange;
 use Drupal\drupal_kit_paragraphs_i18n\ModeException;
@@ -97,6 +98,13 @@ final class SwitchModeForm extends FormBase {
         $languages[$code] = $language->getName();
       }
     }
+    $hidden = $this->modes->hiddenSource($translation);
+    if ($hidden !== NULL) {
+      $form['hidden_source'] = [
+        '#type' => 'item',
+        '#markup' => $this->t('This language takes its paragraphs from the language %langcode, which is not published. Until it is, the shared paragraphs show.', ['%langcode' => $hidden]),
+      ];
+    }
     $form['mode'] = [
       '#type' => 'radios',
       '#title' => $this->t('What the language @language shows', ['@language' => $translation->language()->getName()]),
@@ -108,7 +116,7 @@ final class SwitchModeForm extends FormBase {
       '#type' => 'select',
       '#title' => $this->t('Take the paragraphs from'),
       '#options' => $languages,
-      '#default_value' => $form_state->getValue('source') ?? $this->modes->source($translation),
+      '#default_value' => $form_state->getValue('source') ?? $this->modes->source($translation) ?? $hidden,
       '#access' => isset($options[TranslationModes::TAKE]),
       '#states' => ['visible' => [':input[name="mode"]' => ['value' => TranslationModes::TAKE]]],
     ];
@@ -154,6 +162,11 @@ final class SwitchModeForm extends FormBase {
     catch (ModeException $e) {
       // Someone changed the page since the first step, which checked this.
       $form['refused'] = ['#markup' => $e->text];
+      return $form;
+    }
+    $refusal = $this->refuseHidden($node, $langcode, $preview['mode'], $preview['source']);
+    if ($refusal !== NULL) {
+      $form['refused'] = ['#markup' => $refusal];
       return $form;
     }
     $form['summary'] = [
@@ -209,6 +222,11 @@ final class SwitchModeForm extends FormBase {
     }
     catch (ModeException $e) {
       $form_state->setErrorByName($e->reason === ModeException::WRONG_SOURCE ? 'source' : 'mode', $e->text);
+      return;
+    }
+    $refusal = $this->refuseHidden($node, (string) $form_state->get('langcode'), $mode, $source);
+    if ($refusal !== NULL) {
+      $form_state->setErrorByName($source === NULL ? 'mode' : 'source', $refusal);
       return;
     }
     if (!$change->changed) {
@@ -269,6 +287,11 @@ final class SwitchModeForm extends FormBase {
       $form_state->setErrorByName('', $e->text);
       return;
     }
+    $refusal = $this->refuseHidden($node, (string) $form_state->get('langcode'), $preview['mode'], $preview['source']);
+    if ($refusal !== NULL) {
+      $form_state->setErrorByName('', $refusal);
+      return;
+    }
     if (self::stateOf($node, $change) !== $preview['state']) {
       $form_state->setErrorByName('', $this->t('Someone changed the page in the meantime. Go back and look at the changes again.'));
       return;
@@ -276,6 +299,34 @@ final class SwitchModeForm extends FormBase {
     if ($this->validateChange($change, $form_state)) {
       $form_state->setTemporaryValue('change', $change);
     }
+  }
+
+  /**
+   * Refuses paragraphs of a language that the user may not view.
+   *
+   * To take them shows them to everyone who reads the page, and a copy of what
+   * another language shows does too.
+   *
+   * @param \Drupal\node\NodeInterface $node
+   *   The page before the switch.
+   * @param string $langcode
+   *   The language to switch.
+   * @param string $mode
+   *   The mode to switch to.
+   * @param string|null $source
+   *   The language to take the paragraphs from.
+   *
+   * @return \Drupal\Core\StringTranslation\TranslatableMarkup|null
+   *   Why not, or NULL.
+   */
+  private function refuseHidden(NodeInterface $node, string $langcode, string $mode, ?string $source): ?TranslatableMarkup {
+    if ($mode === TranslationModes::MODIFY) {
+      $source = $this->modes->source($node->getTranslation($langcode));
+    }
+    if ($source === NULL || $node->getTranslation($source)->access('view', $this->currentUser())) {
+      return NULL;
+    }
+    return $this->t('You may not view this page in the language %langcode, so you cannot use its paragraphs.', ['%langcode' => $source]);
   }
 
   /**

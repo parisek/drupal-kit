@@ -65,7 +65,7 @@ final class ModeOverview extends ControllerBase {
         $language->getName(),
         $default
           ? $this->t('Shared paragraphs (default language)')
-          : self::label($this->modes->mode($translation), $this->modes->source($translation)),
+          : $this->hiddenLabel($translation) ?? self::label($this->modes->mode($translation), $this->modes->source($translation)),
         count($this->modes->shown($translation)),
         [
           'data' => [
@@ -88,6 +88,14 @@ final class ModeOverview extends ControllerBase {
       '#rows' => $rows,
       '#cache' => ['tags' => $node->getCacheTags(), 'contexts' => ['user']],
     ];
+  }
+
+  /**
+   * Says why a language does not show the source that it names, if so.
+   */
+  private function hiddenLabel(NodeInterface $translation): ?TranslatableMarkup {
+    $source = $this->modes->hiddenSource($translation);
+    return $source === NULL ? NULL : $this->t('Shared paragraphs, because the language @langcode is not published', ['@langcode' => $source]);
   }
 
   /**

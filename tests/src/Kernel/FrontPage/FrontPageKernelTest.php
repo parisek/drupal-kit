@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\drupal_kit\Kernel\FrontPage;
 
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Link;
@@ -22,6 +24,7 @@ use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\node\NodeInterface;
+use Drupal\node\NodeStorageInterface;
 use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
 use Symfony\Component\DependencyInjection\Reference;
@@ -81,6 +84,13 @@ class FrontPageKernelTest extends KernelTestBase {
         ->setArguments([$id === 'page_cache_request_policy', new Reference('current_user')])
         ->setPublic(TRUE);
     }
+    // The base class puts in a route provider without a cache, and the route
+    // cache is one of those that keep an old front page.
+    $id = 'router.route_provider';
+    while ($container->hasAlias($id)) {
+      $id = (string) $container->getAlias($id);
+    }
+    $container->setDefinition($id, $container->getDefinition('test.router.route_provider'));
   }
 
   /**
@@ -160,6 +170,19 @@ class FrontPageKernelTest extends KernelTestBase {
     $attachments['#attached']['http_header'][] = ['X-Front', $front];
     $attachments['#attached']['http_header'][] = ['X-Breadcrumb', implode(' ', $trail)];
     $attachments['#cache']['contexts'][] = 'url.path';
+  }
+
+  /**
+   * Implements hook_ENTITY_TYPE_access() for nodes.
+   *
+   * Reads the config that the front page overrides, as an access module may.
+   */
+  #[Hook('node_access')]
+  public function nodeAccess(): AccessResultInterface {
+    if (\Drupal::state()->get('front_page_test.read_site')) {
+      \Drupal::config('system.site')->get('name');
+    }
+    return AccessResult::neutral();
   }
 
   /**
@@ -306,6 +329,68 @@ class FrontPageKernelTest extends KernelTestBase {
 
     $this->assertSame('/node/' . $this->pages['site']->id(), \Drupal::config('system.site')->get('page.front'));
     $this->assertCount(1, $logger->cleanLogs());
+  }
+
+  /**
+   * An access hook that reads the site settings does not hide the front page.
+   *
+   * The lookup runs before the first read of system.site in a request. The
+   * read inside it gets the setting of the site, and must not leave it behind.
+   */
+  public function testAccessHookThatReadsTheSiteSettings(): void {
+    $this->turnOn();
+    $this->pick('en', $this->pages['first']);
+    \Drupal::state()->set('front_page_test.read_site', TRUE);
+    \Drupal::entityTypeManager()->getAccessControlHandler('node')->resetCache();
+    \Drupal::configFactory()->reset();
+
+    $this->assertFront('first en', '/');
+
+    \Drupal::entityTypeManager()->getAccessControlHandler('node')->resetCache();
+    \Drupal::configFactory()->reset();
+    $path = '/node/' . $this->pages['first']->id();
+    $this->assertSame($path, $this->frontPage()->path('en'));
+    $this->assertSame($path, \Drupal::config('system.site')->get('page.front'));
+  }
+
+  /**
+   * Another context of the config page type acts on cached pages.
+   */
+  public function testChangeOfTheConfigPageType(): void {
+    $this->turnOn();
+    $this->pick('en', $this->pages['first']);
+    $this->assertFront('first en', '/');
+
+    $this->setContexts(['language' => TRUE, 'domain' => TRUE]);
+    $this->assertFront('site en', '/');
+
+    $this->setContexts(['language' => TRUE]);
+    $this->assertFront('first en', '/');
+  }
+
+  /**
+   * A draft clears nothing; unpublishing from a draft clears the front page.
+   */
+  public function testUnpublishFromDraft(): void {
+    $this->turnOn();
+    $this->pick('en', $this->pages['first']);
+    $this->assertFront('first en', '/');
+
+    $storage = \Drupal::entityTypeManager()->getStorage('node');
+    $this->assertInstanceOf(NodeStorageInterface::class, $storage);
+    $draft = $storage->createRevision($this->pages['first'], FALSE);
+    $this->assertInstanceOf(NodeInterface::class, $draft);
+    $draft->setUnpublished()->save();
+    $this->assertFront('first en', '/');
+
+    // The loaded draft and the saved revision are both unpublished, but the
+    // page that visitors saw was not.
+    $draft = $storage->loadRevision((int) $draft->getRevisionId());
+    $this->assertInstanceOf(NodeInterface::class, $draft);
+    $draft->setNewRevision();
+    $draft->isDefaultRevision(TRUE);
+    $draft->save();
+    $this->assertFront('site en', '/');
   }
 
   /**

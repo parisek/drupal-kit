@@ -26,7 +26,7 @@ drush en drupal_kit
 
 **Services**
 
-- `drupal_kit.entity_helper` — high-level entity loading and rendering helpers consumed by display plugins and Twig templates. Facade over the three builders below.
+- `drupal_kit.entity_helper` — high-level entity loading and rendering helpers consumed by display plugins and Twig templates. Facade over the three builders below. `getMediaField()` leaves out media that the current user may not view, so each role that sees the site needs the `view media` permission.
 - `drupal_kit.media_array_builder` — builds the documented array shapes for Media and File entities (image, SVG, video, remote video, document, Lottie).
 - `drupal_kit.menu_tree_builder` — renders a menu into the documented item shape (active trail, `field_*` enrichment, subtree scoping via `params['root']`).
 - `drupal_kit.taxonomy_tree_builder` — builds nested taxonomy term trees.
@@ -46,7 +46,7 @@ drush en drupal_kit
 
 **Filters**
 
-`FilterImage`, `FilterLinks`, `FilterTable`, `FilterTypography`, `FilterYoutube` — [text format filters](https://www.drupal.org/docs/drupal-apis/filter-api/overview) that normalize editor output into PORTA's component shape.
+`FilterImage`, `FilterLinks`, `FilterTable`, `FilterTypography`, `FilterYoutube` — [text format filters](https://www.drupal.org/docs/drupal-apis/filter-api/overview) that normalize editor output into PORTA's component shape. `FilterYoutube` embeds a paragraph that holds only a `?v=` link to `youtube.com`, `youtube-nocookie.com` or `youtu.be`; any other link stays text.
 
 ### Orientation-aware variants
 
@@ -119,6 +119,9 @@ Guarantees:
   a bundle before its fields, …) — you don't have to list them in order.
   A dependency that is neither in your list nor already active is reported
   `ERROR`.
+- **The ID must match the name.** The entity API saves a config entity under
+  the ID in the file, not under the file name. A file to create or update whose
+  ID differs from its name (a copy that kept the old ID) is reported `ERROR`.
 - **All or nothing only through `applySlice()`.** `apply()` and the CLI write
   every `CREATE`/`UPDATE` entry of the plan, even when another entry of the
   same plan is `ERROR` or `REFUSE`. `applySlice()` writes nothing in that case
@@ -544,7 +547,7 @@ front_page_per_language: true
 
 The kit overrides `system.site:page.front` for the reader only. So the address of the language (`/`, `/cs`), "is front page", the breadcrumb, the redirect from the page's own address (Redirect module) and the sitemap follow the field, and a config export does not change. The picked page wins over a translated `page.front`; a `$config` line in `settings.php` wins over both.
 
-The setting of the site stays when the field is empty, or when the page is deleted, not published, not translated into that language or closed to an anonymous visitor. A type with another context, such as a domain, is not supported.
+The setting of the site stays when the field is empty, or when the page is deleted, not published, not translated into that language or closed to an anonymous visitor. A type with another context, such as a domain, is not supported. The fallback language of a config page type is not followed: a language with no page of its own gets the setting of the site.
 
 A change of the field clears the cached front page, and so does a picked page that is published, unpublished, translated or deleted. Other pages stay cached. If the lookup fails, the setting of the site counts and the log has the error. The sitemap follows at its next generation.
 
@@ -736,10 +739,24 @@ The renderer must ask the service which paragraphs to show:
 ```php
 use Drupal\drupal_kit_paragraphs_i18n\TranslationModes;
 
-$paragraphs = \Drupal::service(TranslationModes::class)->shown($node);
+$modes = \Drupal::service(TranslationModes::class);
+$paragraphs = array_filter($modes->shown($node), static fn ($paragraph) => $paragraph->isPublished());
 ```
 
-Each paragraph comes in the language to show. In the mode `source` that is not the language of the page, so render what is inside a paragraph in the language `source($node)` too. A paragraph whose type has no translations comes as it is, in every language.
+`shown()` also returns the unpublished paragraphs, because the admin pages need them. So a renderer must leave them out, as `EntityHelper::getEntityReferenceField()` does.
+
+Each paragraph comes in the language to show. In the mode `source` that is not the language of the page, so read what is inside a paragraph in that language too:
+
+```php
+$children = $fields->getEntityReferenceField($paragraph, 'items', [
+  'return_format' => 'array',
+  'langcode' => $modes->source($node),
+]);
+```
+
+Without `langcode`, or with NULL, the children come in the current content language. `mapFields()` and the components of `drupal_kit_paragraphs` do not know the source, so with them the children stay in the language of the page: map such a field by hand. A paragraph whose type has no translations comes as it is, in every language.
+
+A published language never shows a source that is not published. The switch refuses it. When the source is unpublished later, the language shows the shared paragraphs until the source is published again, and the tab says so. The tab also refuses to take or copy the paragraphs of a language that the user may not view. Code that calls `change()` must check that access itself.
 
 Limits: the switch works on the whole list, not on one paragraph. The default language always shows the shared list. A new translation starts with `default`. A language with an unpublished draft cannot switch. On a page with a workflow the switch keeps the state of the page, so the user needs a transition that allows it.
 

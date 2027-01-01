@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\drupal_kit\Unit\Paragraphs;
 
+use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Cache\Context\CacheContextsManager;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
@@ -1089,6 +1090,7 @@ class ParagraphComponentMapperTest extends TestCase {
     $media = $this->createMock(MediaInterface::class);
     $media->method('bundle')->willReturn($bundle);
     $media->method('isPublished')->willReturn(TRUE);
+    $media->method('access')->willReturn(AccessResult::allowed());
     $media->method('getCacheTags')->willReturn([$tag]);
     $media->method('getCacheContexts')->willReturn([]);
     $media->method('getCacheMaxAge')->willReturn(-1);

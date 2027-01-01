@@ -159,6 +159,18 @@ msgstr "Nur eine Sprache, die die Absätze einer anderen Sprache zeigt, hat eine
 msgid "Choose another language of this page to take the paragraphs from."
 msgstr "Wählen Sie eine andere Sprache dieser Seite, von der die Absätze übernommen werden."
 
+msgid "The language %langcode is not published, and a published language cannot show its paragraphs. Publish it first."
+msgstr "Die Sprache %langcode ist nicht veröffentlicht, und eine veröffentlichte Sprache kann ihre Absätze nicht zeigen. Veröffentlichen Sie sie zuerst."
+
+msgid "Shared paragraphs, because the language @langcode is not published"
+msgstr "Gemeinsame Absätze, weil die Sprache @langcode nicht veröffentlicht ist"
+
+msgid "This language takes its paragraphs from the language %langcode, which is not published. Until it is, the shared paragraphs show."
+msgstr "Diese Sprache übernimmt ihre Absätze von der Sprache %langcode, die nicht veröffentlicht ist. Bis dahin werden die gemeinsamen Absätze gezeigt."
+
+msgid "You may not view this page in the language %langcode, so you cannot use its paragraphs."
+msgstr "Sie dürfen diese Seite in der Sprache %langcode nicht ansehen, daher können Sie ihre Absätze nicht verwenden."
+
 msgid "The language %langcode shows the paragraphs of another language itself. Choose that one."
 msgstr "Die Sprache %langcode zeigt selbst die Absätze einer anderen Sprache. Wählen Sie diese."
 

@@ -97,6 +97,25 @@ final class TranslationModesKernelTest extends ParagraphsI18nKernelTestBase {
   }
 
   /**
+   * What is inside a paragraph comes in the language that a caller asks for.
+   */
+  public function testChildrenInTheSourceLanguage(): void {
+    $node = $this->createPage();
+    $node = $this->saveRevision($this->modes->change($node, 'at', TranslationModes::TAKE, 'de')->node);
+    $translation = $node->getTranslation('at');
+    $group = $this->modes->shown($translation)[1];
+    $helper = $this->container->get('drupal_kit.entity_helper');
+    $current = $helper->getEntityReferenceField($group, 'paragraphs', ['return_format' => 'array']);
+    $this->assertSame(['Vnořený'], array_map(static fn ($child) => $child->get('field_text')->value, $current));
+
+    $inside = $helper->getEntityReferenceField($group, 'paragraphs', [
+      'return_format' => 'array',
+      'langcode' => $this->modes->source($translation),
+    ]);
+    $this->assertSame(['Verschachtelt'], array_map(static fn ($child) => $child->get('field_text')->value, $inside));
+  }
+
+  /**
    * The same mode again changes nothing.
    */
   public function testNoChange(): void {
@@ -259,6 +278,51 @@ final class TranslationModesKernelTest extends ParagraphsI18nKernelTestBase {
     $this->assertSame(TranslationModes::SHARE, $this->modes->mode($node->getTranslation('at')));
     $node->addTranslation('de', ['title' => 'Neu']);
     $this->assertSame(self::AT, $this->texts($this->saveRevision($node), 'at'));
+  }
+
+  /**
+   * A published language does not show a source that is not published.
+   */
+  public function testUnpublishedSourceIsRefused(): void {
+    $node = $this->createPage();
+    $node->getTranslation('de')->setUnpublished();
+    $node = $this->saveRevision($node);
+    $this->assertRefused(ModeException::WRONG_SOURCE, $node, 'at', TranslationModes::TAKE, 'de');
+    // Two languages that nobody sees yet can be prepared.
+    $node->getTranslation('at')->setUnpublished();
+    $node = $this->saveRevision($node);
+    $node = $this->saveRevision($this->modes->change($node, 'at', TranslationModes::TAKE, 'de')->node);
+    $this->assertSame(self::DE, $this->texts($node, 'at'));
+    $node->getTranslation('at')->setPublished();
+    $node = $this->saveRevision($node);
+    $this->assertSame(self::AT, $this->texts($node, 'at'));
+  }
+
+  /**
+   * A source that is unpublished later hides, and comes back with its page.
+   */
+  public function testSourceIsUnpublishedLater(): void {
+    $node = $this->createPage();
+    $node = $this->saveRevision($this->modes->change($node, 'at', TranslationModes::TAKE, 'de')->node);
+    $this->assertNull($this->modes->hiddenSource($node->getTranslation('at')));
+    $node->getTranslation('de')->setUnpublished();
+    $node = $this->saveRevision($node);
+
+    $this->assertSame(self::AT, $this->texts($node, 'at'));
+    $this->assertNull($this->modes->source($node->getTranslation('at')));
+    $this->assertSame('de', $this->modes->hiddenSource($node->getTranslation('at')));
+    // The link stays, so the rules about a chain of languages do too.
+    $this->assertRefused(ModeException::TAKEN, $node, 'de', TranslationModes::TAKE, 'cs');
+    // A copy starts from what the language shows now.
+    $own = $this->saveRevision($this->modes->change($node, 'at', TranslationModes::MODIFY)->node);
+    $this->assertSame(self::AT, $this->texts($own, 'at'));
+
+    $node->getTranslation('de')->setPublished();
+    $node->getTranslation('at')->set(TranslationModes::OWN, [])
+      ->set(TranslationModes::MODE, TranslationModes::TAKE)
+      ->set(TranslationModes::SOURCE, 'de');
+    $node = $this->saveRevision($node);
+    $this->assertSame(self::DE, $this->texts($node, 'at'));
   }
 
   /**

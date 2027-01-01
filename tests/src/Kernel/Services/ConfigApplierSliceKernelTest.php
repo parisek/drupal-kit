@@ -12,6 +12,7 @@ use Drupal\drupal_kit\Services\ConfigApplier;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\node\Entity\NodeType;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Kernel tests for ConfigApplier::planSlice() and applySlice() (#163).
@@ -356,6 +357,143 @@ final class ConfigApplierSliceKernelTest extends KernelTestBase {
     file_put_contents("$dir/hashes.txt", 'node.type.kit_page=' . str_repeat('a', 64) . "\n");
 
     $this->assertRefused($dir, 'hashes.txt');
+  }
+
+  /**
+   * Writes a changed copy of a fixture into a slice, under a given name.
+   *
+   * @param string $dir
+   *   The slice directory.
+   * @param string $fixture
+   *   The fixture to copy.
+   * @param string $name
+   *   The config name of the copy.
+   * @param array<string, mixed> $changes
+   *   The keys to replace. NULL removes a key.
+   */
+  private function copyFixture(string $dir, string $fixture, string $name, array $changes): void {
+    $record = $this->fixtures->read($fixture);
+    $this->assertIsArray($record);
+    $record = array_filter($changes + $record, static fn (mixed $value): bool => $value !== NULL);
+    (new FileStorage($dir))->write($name, $record);
+  }
+
+  /**
+   * A record that would be saved under another name stops the slice.
+   *
+   * @param string $fixture
+   *   The fixture to copy.
+   * @param string $name
+   *   The config name of the copy.
+   * @param array<string, mixed> $changes
+   *   The keys to replace. NULL removes a key.
+   * @param string $message
+   *   A fragment of the reason.
+   */
+  #[DataProvider('mismatchedRecords')]
+  public function testIdThatDoesNotMatchTheNameStopsTheSlice(string $fixture, string $name, array $changes, string $message): void {
+    $dir = $this->slice($this->names(), ['names' => array_unique([...$this->names(), $name])]);
+    $this->copyFixture($dir, $fixture, $name, $changes);
+
+    $this->assertRefused($dir, $message);
+  }
+
+  /**
+   * Records whose ID differs from the config name.
+   *
+   * @return array<string, array{string, string, array<string, mixed>, string}>
+   *   The fixture, the name, the changes and the expected reason.
+   */
+  public static function mismatchedRecords(): array {
+    $field = 'field.field.node.kit_page.field_kit_teaser';
+    return [
+      'a copy that kept the ID' => [
+        'node.type.kit_page',
+        'node.type.kit_zero',
+        [],
+        'node.type.kit_zero: ERROR (holds the ID "kit_page"',
+      ],
+      'no ID' => [
+        'node.type.kit_page',
+        'node.type.kit_page',
+        ['type' => NULL],
+        'node.type.kit_page: ERROR (holds no ID',
+      ],
+      'a computed ID' => [
+        $field,
+        $field,
+        ['bundle' => 'other'],
+        "$field: ERROR (holds the ID \"node.other.field_kit_teaser\"",
+      ],
+    ];
+  }
+
+  /**
+   * An update with another ID would rename the active config.
+   */
+  public function testIdThatDoesNotMatchTheNameStopsAnUpdate(): void {
+    $this->configApplier->applySlice($this->slice($this->names(), ['names' => $this->names()]));
+    $dir = $this->slice([], ['names' => ['node.type.kit_page'], 'update' => ['node.type.kit_page']]);
+    $this->copyFixture($dir, 'node.type.kit_page', 'node.type.kit_page', ['type' => 'renamed']);
+
+    try {
+      $this->configApplier->applySlice($dir);
+      $this->fail('applySlice() did not throw.');
+    }
+    catch (UpdateException $e) {
+      $this->assertStringContainsString('holds the ID "renamed"', $e->getMessage());
+    }
+    $this->assertNotNull(NodeType::load('kit_page'));
+    $this->assertNull(NodeType::load('renamed'));
+  }
+
+  /**
+   * A record that is skipped is not checked: nothing writes it.
+   */
+  public function testIdOfSkippedConfigIsNotChecked(): void {
+    $this->configApplier->applySlice($this->slice($this->names(), ['names' => $this->names()]));
+    $dir = $this->slice([], ['names' => ['node.type.kit_page']]);
+    $this->copyFixture($dir, 'node.type.kit_page', 'node.type.kit_page', ['type' => 'renamed']);
+
+    $this->assertSame([ConfigApplier::ACTION_SKIP_EXISTS], array_column($this->configApplier->applySlice($dir), 'action'));
+  }
+
+  /**
+   * A record without the "id" key is fine when the entity computes its ID.
+   *
+   * The display is planned before its bundle and its field exist. The plan
+   * must not change what the later write gives.
+   */
+  public function testComputedIdNeedsNoIdKey(): void {
+    $field = 'field.field.node.kit_page.field_kit_teaser';
+    $display = 'core.entity_view_display.node.kit_page.default';
+    $dir = $this->slice($this->names(), ['names' => [...$this->names(), $display]]);
+    $this->copyFixture($dir, $field, $field, ['id' => NULL]);
+    (new FileStorage($dir))->write($display, [
+      'langcode' => 'en',
+      'status' => TRUE,
+      'dependencies' => ['config' => [$field, 'node.type.kit_page'], 'module' => ['text']],
+      'targetEntityType' => 'node',
+      'bundle' => 'kit_page',
+      'mode' => 'default',
+      'content' => [
+        'field_kit_teaser' => [
+          'type' => 'text_default',
+          'label' => 'hidden',
+          'settings' => [],
+          'third_party_settings' => [],
+          'weight' => 3,
+          'region' => 'content',
+        ],
+      ],
+      'hidden' => [],
+    ]);
+
+    $plan = $this->configApplier->applySlice($dir);
+
+    $this->assertSame(array_fill(0, 4, ConfigApplier::ACTION_CREATE), array_column($plan, 'action'));
+    $this->assertSame('node.kit_page.default', $this->config($display)->get('id'));
+    $this->assertSame(3, $this->config($display)->get('content.field_kit_teaser.weight'));
   }
 
 }
