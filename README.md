@@ -6,7 +6,7 @@
 [![CI](https://github.com/parisek/drupal-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/parisek/drupal-kit/actions/workflows/ci.yml)
 [![Drupal](https://img.shields.io/badge/Drupal-%5E11.4-0678BE?logo=drupal&logoColor=white)](https://www.drupal.org)
 [![PHPStan](https://img.shields.io/badge/PHPStan-level%208-2ecc40)](https://phpstan.org/)
-[![Coverage](https://img.shields.io/badge/Coverage-78%25-2ecc40)](.github/workflows/ci.yml)
+[![Coverage](https://img.shields.io/badge/Coverage-%E2%89%A578%25-2ecc40)](.github/workflows/ci.yml)
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/License-GPL--2.0--or--later-blue.svg)](https://spdx.org/licenses/GPL-2.0-or-later.html)
 
 `parisek/drupal-kit` — base library module for [Drupal](https://www.drupal.org) sites built on the **PORTA** component pattern. Provides shared infrastructure (services, base classes, [Twig](https://twig.symfony.com/) extensions, image resizer) reused across projects. The [Drupal](https://www.drupal.org) counterpart of [`parisek/timber-kit`](https://github.com/parisek/timber-kit) (WordPress).
@@ -18,9 +18,22 @@ Requires [PHP 8.3+](https://www.php.net/releases/8.3/) and [Drupal](https://www.
 Published on [Packagist](https://packagist.org/packages/parisek/drupal-kit):
 
 ```bash
-composer require parisek/drupal-kit
-drush en drupal_kit
+composer require parisek/drupal-kit drupal/image_effects
+drush en drupal_kit image_effects
 ```
+
+`|resizer` needs [Image Effects](https://www.drupal.org/project/image_effects) for a local raster image. Without that module it throws an exception. Composer does not install it with the kit, so the command above names it. A site that never calls `|resizer` can leave it out.
+
+[Drush](https://www.drush.org/latest/) 15 has no `drush` command. It adds its commands to `dr`, the command line tool of Drupal core. On such a site write `vendor/bin/dr` where this README writes `drush`: `dr en`, `dr updb`, `dr cr`.
+
+Pulled automatically by Composer when you install:
+
+- [`drupal/components`](https://www.drupal.org/project/components) — Twig component discovery (`@component/` namespace).
+- [`drupal/config_pages`](https://www.drupal.org/project/config_pages) — single-instance config entities for site-wide content.
+- [`drupal/extra_field`](https://www.drupal.org/project/extra_field) — extra field display plugins on entities.
+- [`drupal/twig_real_content`](https://www.drupal.org/project/twig_real_content) — Twig filter to extract plain text from render arrays.
+- [`drupal/twig_tweak`](https://www.drupal.org/project/twig_tweak) — collection of helpful Twig extensions.
+- [`parisek/twig-typography`](https://github.com/parisek/twig-typography) — upstream typography filter (powers `|typography`).
 
 ## What this module provides
 
@@ -35,7 +48,9 @@ drush en drupal_kit
 - `drupal_kit.menu_active_trail_resolver` — resolves the active menu trail accounting for entity references and aliases.
 - `drupal_kit.twig_extension` — registers Twig functions used by component templates, including the typography-aware translation helpers `_xt` / `__t` / `_nt` / `_nxt` (translate, then pipe through `|typography`). See [Template errors and `|date`](#template-errors-and-date).
 - `drupal_kit.typography_twig_extension` — provides the `|typography` Twig filter; delegates to [`parisek/twig-typography`](https://github.com/parisek/twig-typography) and resolves typography config from `{active_theme}/static/typography.yml`.
-- `drupal_kit.route_subscriber` — alters routes for entity access edge cases.
+- `drupal_kit.route_subscriber` — shows the feed page and the item list of [Feeds](https://www.drupal.org/project/feeds) in the admin theme.
+- `drupal_kit.vite_manifest` (`Drupal\drupal_kit\Services\ViteManifest`) — gives a library the content-hashed file name of its JS entry from `.vite/manifest.json`. A library opts in with `vite_entry`: the manifest key, or `true` for `src/js/script.js`. A theme with no manifest keeps the path it declares. Rebuild the cache after each build. See [ADR 0002](docs/adr/0002-own-vite-manifest-reader.md).
+- `drupal_kit.schedule_announcer` (`Drupal\drupal_kit\Services\ScheduleAnnouncer`) — returns the messages with the planned publish and unpublish date of an entity. Without [Scheduler](https://www.drupal.org/project/scheduler) it returns none.
 - `drupal_kit.config_applier` (`Drupal\drupal_kit\Services\ConfigApplier`) — creates (and, opt-in, updates) an explicit list of config objects through the entity/config API, in dependency order. See [Applying config on deploy](#applying-config-on-deploy).
 - `drupal_kit.menu_locations` (`Drupal\drupal_kit\Services\MenuLocations`) — resolves a theme-declared menu "slot" (`menu_locations:` in `<theme>.info.yml`) to the menu assigned to it, and returns its items in `EntityHelper::getMenu()`'s shape. One menu per slot in the default language, assigned on the admin form at `/admin/structure/menu/locations`; a genuinely different menu per language is optional, through Drupal's native `config_translation` module. See [Menu locations](#menu-locations).
 
@@ -44,9 +59,32 @@ drush en drupal_kit
 - `Drupal\drupal_kit\ComponentBase` — base for component [block plugins](https://www.drupal.org/docs/drupal-apis/block-api/block-api-overview).
 - `Drupal\drupal_kit\DisplayBase` — base for [`extra_field`](https://www.drupal.org/project/extra_field) display plugins that render components.
 
-**Filters**
+**Twig functions and filters**
 
-`FilterImage`, `FilterLinks`, `FilterTable`, `FilterTypography`, `FilterYoutube` — [text format filters](https://www.drupal.org/docs/drupal-apis/filter-api/overview) that normalize editor output into PORTA's component shape. `FilterYoutube` embeds a paragraph that holds only a `?v=` link to `youtube.com`, `youtube-nocookie.com` or `youtu.be`; any other link stays text.
+| Name | What it does |
+| --- | --- |
+| `component_*()`, `page_*()` | Render `@component/<name>/<name>.twig` or `@page/<name>/<name>.twig`. |
+| `template_exists(name)` | Tells if a template can be found. |
+| `__()`, `_x()`, `_n()`, `_nx()` | Translate a string, with a context or a plural. |
+| `__t()`, `_xt()`, `_nt()`, `_nxt()` | The same, and then `\|typography`. |
+| `uniqueId()` | Gives a random HTML id, unique in the request. |
+| `merge_resizer(desktop, mobile, …)` | Merges several `\|resizer` results into one `<picture>` set. An empty result is skipped. |
+| `\|resizer` | Gives the responsive files of an image. |
+| `\|typography` | Applies the typography rules of the theme. |
+| `\|date` | Formats a date in the content language. |
+| `\|option_label` | Gives the label of a list field item. |
+| `\|country_name` | Gives the name of a country code. |
+
+**What runs with no setting**
+
+- A page that is not published, or has no translation in the current language, shows a warning to the users who may see it. With Scheduler the warning also names the date.
+- An anonymous visitor gets no private file (`hook_file_download()` returns `-1`).
+- The sitemap of [Simple XML Sitemap](https://www.drupal.org/project/simple_sitemap) leaves out the node path of the front page. See [ADR 0003](docs/adr/0003-sitemap-front-page-filter-is-always-on.md).
+- Drupal imports the interface translations that ship in `translations/`.
+
+**Text format filters**
+
+`FilterImage`, `FilterLinks`, `FilterTable`, `FilterTypography`, `FilterYoutube` — [filters](https://api.drupal.org/api/drupal/core!modules!filter!src!Plugin!FilterInterface.php/interface/FilterInterface/11.x) that normalize editor output into PORTA's component shape. `FilterYoutube` embeds a paragraph that holds only a `?v=` link to `youtube.com`, `youtube-nocookie.com` or `youtu.be`; any other link stays text.
 
 ### Orientation-aware variants
 
@@ -158,6 +196,9 @@ dr kit:config-apply --names=language.content_settings.paragraph.hero \
 `--config-dir` defaults to `config/sync`. `--format` is `yaml` (the default),
 `json` or `table`.
 
+The exit code is 0 even when a row says `ERROR` or `REFUSE`. A deploy script
+must read the rows, or use `applySlice()` below, which throws.
+
 ### `hook_post_update_NAME()` pattern
 
 The command above is a manual front end for the same PHP API. Call
@@ -267,10 +308,10 @@ own, optional **config_translation** module (see
 [Per-language menus](#per-language-menus-optional) below), never through a
 second key bolted onto this config. A config-level "menu per language"
 layer sitting next to content translation is a second translation
-mechanism for the same fact, and the two drift: a real example from a
-downstream theme carried `main-en` with a footer address translated as
-"ARKERO, DE", while `main`'s own German translation read "ARKERO GmbH,
-DE" — two independent copies of the same fact, disagreeing.
+mechanism for the same fact, and the two drift: one theme had a footer
+address in `main-en` that read "Example, DE", while `main`'s own German
+translation read "Example GmbH, DE" — two independent copies of the same
+fact, disagreeing.
 
 ### Declaring slots
 
@@ -320,7 +361,7 @@ site) can declare the same slot name for unrelated content:
 
 ```yaml
 locations:
-  arkero:
+  mytheme:
     header_menu: main
     hamburger_menu: main
     footer_menu1: footer-company
@@ -364,7 +405,7 @@ One subtlety worth knowing: that override follows the **interface**
 language (`languages:language_interface`), not the content language this
 module's menu **items** vary by — core's own `LanguageConfigFactoryOverride`
 declares that context, and it is set from the interface language on every
-request. On a site like arkero, where content and interface language are
+request. On a site where content and interface language are
 both negotiated from the same URL path prefix, the two are always equal in
 practice and this distinction is invisible. A site where they can diverge
 (a multilingual admin UI over otherwise-monolingual content, for instance)
@@ -423,7 +464,7 @@ module writes one `notice` entry to the `drupal_kit` log channel for each
 real change to an assignment:
 
 ```
-header (en) [arkero]: main-en -> main-de, by editor (uid 5)
+header (en) [mytheme]: main-en -> main-de, by editor (uid 5)
 ```
 
 The entry names the slot, the language, the theme, the old and the new menu,
@@ -491,8 +532,8 @@ function mytheme_post_update_menu_locations(): void {
 ```
 
 Add the theme's `menu_locations:` key to its `.info.yml` in the same
-release, and remove the region-only-for-menus preprocess helper (arkero's
-`arkero_region_items()` and its per-region loop) once every slot reads
+release, and remove the preprocess helper that read the region-only-for-menus
+blocks once every slot reads
 through `MenuLocations` instead. Translate the KEPT menu's links for every
 other language the site needs, through the normal content translation UI —
 `/admin/structure/menu/manage/<menu_name>` → *Translate* on each link — and
@@ -519,15 +560,6 @@ through `?? []` / `?? NULL`, and Drupal's config system itself returns an
 empty `Config` object for a name nothing has saved yet, never `NULL` — so a
 site that has not run `drush updb` yet sees exactly the same behavior as
 one that has: every slot resolves to "nothing assigned".
-
-Pulled automatically by Composer when you install:
-
-- [`drupal/components`](https://www.drupal.org/project/components) — Twig component discovery (`@component/` namespace).
-- [`drupal/config_pages`](https://www.drupal.org/project/config_pages) — single-instance config entities for site-wide content.
-- [`drupal/extra_field`](https://www.drupal.org/project/extra_field) — extra field display plugins on entities.
-- [`drupal/twig_real_content`](https://www.drupal.org/project/twig_real_content) — Twig filter to extract plain text from render arrays.
-- [`drupal/twig_tweak`](https://www.drupal.org/project/twig_tweak) — collection of helpful Twig extensions.
-- [`parisek/twig-typography`](https://github.com/parisek/twig-typography) — upstream typography filter (powers `|typography`).
 
 ## Front page per language
 
@@ -690,6 +722,16 @@ Limits you should know:
 - A sub theme that copies only the `.twig` and `.yaml` of a component silently loses the `.php` of the base theme. Copy all three files, or none.
 - A Fiber that suspends while a mapping runs is not supported.
 
+### Commands
+
+Each command runs with `dr`, and with `drush` up to Drush 13. `--format` is `yaml` (the default), `json` or `table`.
+
+| Command | What it does |
+| --- | --- |
+| `drupal-kit:paragraph-map <id>` (`dkpm`) | Explains how one paragraph maps to its component: the files, the content keys, the step that wrote each key, and the cache metadata. Changes nothing. Options: `--view-mode`, `--langcode`. |
+| `drupal-kit:paragraph-switch <bundle> component\|legacy` (`dkps`) | Swaps the extra field on the view display of a paragraph bundle, and back. Options: `--dry-run`, `--view-mode`, `--legacy-field`. |
+| `drupal-kit:lint-components [folders]` (`dklc`) | Checks the component PHP files against the rules above, for CI. Fails when a file breaks them, and when it finds no file. The default folder is `themes/custom`. |
+
 ### Deny direct requests
 
 The loader cannot stop a web server from running a component file when someone requests its URL. Because of the checks above, such a request runs only the `return` expression, which builds closures and prints nothing. Still, deny it at the web server. The loader only ever includes the fixed `<component>.php` name, never the `.twig` or `.yaml`.
@@ -771,16 +813,26 @@ What to know before a site uses it:
 
 ## Optional integrations
 
-The following modules are optional. When present, `EntityHelper` automatically exposes additional fields and renderers; when absent, those code paths gracefully no-op.
+The following modules are optional. When a module is absent, its code path does nothing.
 
 Contrib (install via Composer):
 
-- [`drupal/commerce`](https://www.drupal.org/project/commerce) — `commerce_product` entity support.
-- [`drupal/office_hours`](https://www.drupal.org/project/office_hours) — `office_hours` field rendering.
+- [`drupal/address`](https://www.drupal.org/project/address) — address fields in `EntityHelper`.
+- [`drupal/commerce`](https://www.drupal.org/project/commerce) — `commerce_product` entities and `commerce_price` fields in `EntityHelper`.
+- [`drupal/double_field`](https://www.drupal.org/project/double_field) — `double_field` fields in `EntityHelper`.
+- [`drupal/focal_point`](https://www.drupal.org/project/focal_point) — the `crop` style of `|resizer` cuts around the focal point. Without it, around the centre.
+- [`drupal/geofield`](https://www.drupal.org/project/geofield) — `geofield` fields in `EntityHelper`.
+- [`drupal/office_hours`](https://www.drupal.org/project/office_hours) — `office_hours` fields in `EntityHelper`.
+- [`drupal/paragraphs`](https://www.drupal.org/project/paragraphs) — needed by the submodules `drupal_kit_paragraphs` and `drupal_kit_paragraphs_i18n`.
+- [`drupal/scheduler`](https://www.drupal.org/project/scheduler) — the planned publish and unpublish date in the warning on a page.
+- [`drupal/simple_sitemap`](https://www.drupal.org/project/simple_sitemap) — the sitemap leaves out the node path of the front page.
+- [`drupal/stage_file_proxy`](https://www.drupal.org/project/stage_file_proxy) — `|resizer` also gives the addresses of files that only the origin has.
+- [`drupal/webform`](https://www.drupal.org/project/webform) — webform fields in `EntityHelper`, and the lead of the [dataLayer](#datalayer).
 
 Drupal core (enable via `drush en …`):
 
 - [`comment`](https://www.drupal.org/docs/8/core/modules/comment) — comment entity support (`comment_body` field on Comment entities).
+- [`config_translation`](https://www.drupal.org/docs/8/core/modules/config-translation) — a different menu for each language. See [Per-language menus](#per-language-menus-optional).
 
 Drupal core patches (apply via [`cweagans/composer-patches`](https://github.com/cweagans/composer-patches)):
 
@@ -788,7 +840,7 @@ Drupal core patches (apply via [`cweagans/composer-patches`](https://github.com/
 
 ## Local development
 
-Local environment is [DDEV](https://ddev.com/) — pinned to PHP 8.3 in `.ddev/config.yaml` so it matches the production deploy target and CI. The database container is omitted; kernel tests use sqlite in-memory.
+Local environment is [DDEV](https://ddev.com/) — pinned to PHP 8.3 in `.ddev/config.yaml`, the lowest version that the kit supports. CI runs the tests on PHP 8.3 and 8.4. The database container is omitted; kernel tests use sqlite in-memory.
 
 ```bash
 ddev start
@@ -830,13 +882,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add tests and the unit-vs-kern
 
 ### Without DDEV
 
-DDEV is the canonical local environment, but the repo doesn't hard-depend on it — CI runs vanilla `composer install` + `vendor/bin/phpunit` against PHP 8.3 from the [shivammathur/setup-php](https://github.com/shivammathur/setup-php) GitHub Action. If you prefer host-PHP, ensure you're on PHP 8.3 (matching CI / production) to avoid composer.lock drift.
+DDEV is the canonical local environment, but the repo doesn't hard-depend on it — CI runs vanilla `composer install` + `vendor/bin/phpunit` against PHP 8.3 and 8.4 from the [shivammathur/setup-php](https://github.com/shivammathur/setup-php) GitHub Action. If you prefer host-PHP, use one of these versions. The repo has no `composer.lock` on purpose, see [ADR 0001](docs/adr/0001-no-composer-lock.md).
 
 ## Releasing
 
 Tag-driven; published on [Packagist](https://packagist.org/packages/parisek/drupal-kit), which syncs tags automatically via the GitHub webhook. Version bumps follow Conventional Commits, the public-API surface and deprecation lifecycle are defined in [RELEASING.md](RELEASING.md) — read it before tagging.
 
-**Distribution scope:** `composer require` ships only the module files, `src/`, `templates/`, `composer.json`, `LICENSE` and `README.md` — everything development-only is `export-ignore`d in `.gitattributes`.
+**Distribution scope:** `composer require` ships the module, its submodules, `config/`, `js/`, `templates/`, `translations/` and `docs/`. The tests and the development files stay out (`export-ignore` in `.gitattributes`).
 
 ## Related projects
 
