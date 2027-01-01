@@ -95,7 +95,7 @@ Sites on this stack never run `drush config:import` on deploy — a full import
 diffs the *whole* active config store against the repository and would
 overwrite production UI edits (menu links, block placement, view filters —
 anything an editor changed after launch). `ConfigApplier` and
-`drush kit:config-apply` are the supported alternative: they create (and,
+`kit:config-apply` are the supported alternative: they create (and,
 opt-in, update) an **explicit, named list** of config objects through the
 same entity API core's own config sync uses — `ConfigEntityStorage::createFromStorageRecord()`
 / `updateFromStorageRecord()` — never a raw `\Drupal::configFactory()->save()`.
@@ -134,20 +134,26 @@ Guarantees:
 
 ### CLI
 
+`dr` is the command line tool of Drupal core (`vendor/bin/dr`). It runs the
+commands of the kit without Drush. With Drush 13.7 or later,
+`drush kit:config-apply` runs the same command. Drush 15 has no `drush`
+command, so use `dr` there.
+
 ```bash
 # Preview only — prints CREATE / SKIP-EXISTS / UPDATE / REFUSE / ERROR, changes nothing.
-drush kit:config-apply --names=paragraphs.paragraphs_type.hero,field.storage.paragraph.field_hero_image,field.field.paragraph.hero.field_hero_image --dry-run
+dr kit:config-apply --names=paragraphs.paragraphs_type.hero,field.storage.paragraph.field_hero_image,field.field.paragraph.hero.field_hero_image --dry-run
 
 # Apply for real.
-drush kit:config-apply --names-file=../config-deploy/hero.txt
+dr kit:config-apply --names-file=../config-deploy/hero.txt
 
 # Allow one already-existing config to change, guarded by a hash captured earlier.
-drush kit:config-apply --names=language.content_settings.paragraph.hero \
+dr kit:config-apply --names=language.content_settings.paragraph.hero \
   --update=language.content_settings.paragraph.hero \
   --expect-hash=language.content_settings.paragraph.hero=3f9c…
 ```
 
-`--config-dir` defaults to `config/sync`.
+`--config-dir` defaults to `config/sync`. `--format` is `yaml` (the default),
+`json` or `table`.
 
 ### `hook_post_update_NAME()` pattern
 

@@ -45,7 +45,7 @@ class ParagraphComponentUninstallValidator implements ModuleUninstallValidatorIn
     foreach ($displays as $display) {
       if ($display instanceof EntityViewDisplay && $display->getComponent(ParagraphDisplaySwitcher::COMPONENT_FIELD) !== NULL) {
         $mode = $display->getMode();
-        $commands[] = sprintf('drush drupal-kit:paragraph-switch %s legacy --view-mode=%s', $display->getTargetBundle(), $mode);
+        $commands[] = sprintf('dr drupal-kit:paragraph-switch %s legacy --view-mode=%s', $display->getTargetBundle(), $mode);
       }
     }
     if ($commands === []) {

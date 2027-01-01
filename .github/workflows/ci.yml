@@ -102,3 +102,27 @@ jobs:
             printf("Line coverage: %.2f%% (%d / %d), threshold %d%%\n", $pct, $covered, $statements, $min);
             exit($pct >= $min ? 0 : 1);
           '
+
+  drush-15:
+    name: commands with Drush 15
+    runs-on: ubuntu-latest
+    # The other jobs install Drush 13. Drush 15 has no classes for module
+    # commands, so this job proves that the commands load and run without them.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a  # v2.41.0
+        with:
+          php-version: '8.3'
+          extensions: gd, pdo_sqlite
+          coverage: none
+
+      - run: composer require --dev "drush/drush:^15" --with-all-dependencies --no-progress
+
+      - name: Wire module into Drupal extension discovery
+        run: scripts/dev-link-module.sh
+
+      - name: PHPUnit (commands)
+        run: vendor/bin/phpunit tests/src/Unit/Command tests/src/Kernel/Command
+
+      - run: vendor/bin/phpstan analyse --configuration=phpstan.drush-15.neon --no-progress --memory-limit=2G

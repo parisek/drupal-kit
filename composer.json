@@ -40,7 +40,7 @@
         "drupal/paragraphs": "^1.18",
         "drupal/scheduler": "^2.3",
         "drupal/webform": "^6.3",
-        "drush/drush": "^13.0",
+        "drush/drush": "^13.7 || ^15",
         "ergebnis/composer-normalize": "^2.47",
         "mglaman/phpstan-drupal": "^2.0",
         "phpstan/phpstan": "^2.0",
@@ -54,7 +54,7 @@
         "drupal/paragraphs": "Needed by the submodules drupal_kit_paragraphs and drupal_kit_paragraphs_i18n.",
         "drupal/scheduler": "Announces a scheduled publish or unpublish date on the entity page.",
         "drupal/webform": "Lets the datalayer feature push a generate_lead after a webform submission.",
-        "drush/drush": "Provides the kit:config-apply command."
+        "drush/drush": "Drush 13 runs the commands of the kit as drush too. They need no Drush: Drupal core runs them with dr."
     },
     "repositories": [
         {

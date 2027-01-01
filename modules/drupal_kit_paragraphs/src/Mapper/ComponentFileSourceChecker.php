@@ -10,7 +10,7 @@ namespace Drupal\drupal_kit_paragraphs\Mapper;
  * The loader does not run this check on a request. A component file belongs to
  * the theme repository, so it is as trusted as the rest of that code, and a
  * check on every request costs time. The check runs in CI instead, through
- * `drush drupal-kit:lint-components`, and in the tests.
+ * `dr drupal-kit:lint-components`, and in the tests.
  *
  * The rules keep a file declarative. Only the open tag, whitespace and
  * comments, `declare(strict_types=1);` as the first statement, `use`

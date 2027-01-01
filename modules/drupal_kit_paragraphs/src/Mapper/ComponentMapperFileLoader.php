@@ -29,7 +29,7 @@ use Drupal\drupal_kit\Component\InvalidComponentDefinitionException;
  * The loader does not read the source of the file. A component file belongs to
  * the theme repository and is as trusted as the rest of that code. The rules
  * for the source (see ComponentFileSourceChecker) are checked in CI with
- * `drush drupal-kit:lint-components`. A file that breaks them is a defect of
+ * `dr drupal-kit:lint-components`. A file that breaks them is a defect of
  * the
  * theme, not an input to defend against at run time: top-level code in it runs
  * when the file is included, and a second declaration of a function or class is

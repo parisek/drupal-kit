@@ -63,7 +63,7 @@ function hook_drupal_kit_paragraph_mapping_alter(ParagraphMapping $mapping, Mapp
  * `declare(strict_types=1);` as the first statement and `use` statements may
  * appear. Named functions, classes, interfaces, traits, enums and namespaces
  * are refused anywhere. The loader does not read the source on a request. CI
- * checks it: run `drush drupal-kit:lint-components web/themes/custom`. A
+ * checks it: run `dr drupal-kit:lint-components themes/custom`. A
  * redeclared function is a fatal error that PHP cannot catch, and top-level
  * code runs when the file is included. The loader checks the name, the real
  * path and the return value, and the file must print nothing, at any output
@@ -72,10 +72,11 @@ function hook_drupal_kit_paragraph_mapping_alter(ParagraphMapping $mapping, Mapp
  * the base theme's `.php`. A Fiber that suspends during a mapping is not
  * supported.
  *
- * To see how a paragraph is mapped, run `drush drupal-kit:paragraph-map ID`. It
+ * To see how a paragraph is mapped, run `dr drupal-kit:paragraph-map ID`. It
  * shows the step that wrote each content key. To move a bundle between its
  * legacy display and the component, run
- * `drush drupal-kit:paragraph-switch BUNDLE component|legacy`.
+ * `dr drupal-kit:paragraph-switch BUNDLE component|legacy`. With Drush 13,
+ * `drush` runs the same commands.
  *
  * Order: generic mapping, the file's closure, then
  * hook_drupal_kit_paragraph_mapping_alter().
