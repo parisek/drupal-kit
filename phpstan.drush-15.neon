@@ -6,4 +6,5 @@ includes:
 parameters:
     excludePaths:
         - src/Drush
+        - modules/drupal_kit_paragraphs/src/Drush
         - tests/src/Unit/Command/DrushCommandDiscoveryTest.php
