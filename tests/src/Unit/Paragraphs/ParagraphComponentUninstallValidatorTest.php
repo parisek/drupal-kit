@@ -55,7 +55,7 @@ class ParagraphComponentUninstallValidatorTest extends UnitTestCase {
 
     $this->assertCount(1, $reasons);
     $text = (string) $reasons[0];
-    $this->assertStringContainsString('drupal-kit:paragraph-switch contact legacy --view-mode=default', $text);
+    $this->assertStringContainsString('dr drupal-kit:paragraph-switch contact legacy --view-mode=default', $text);
     $this->assertStringContainsString('drupal-kit:paragraph-switch signpost legacy --view-mode=full', $text);
     $this->assertStringNotContainsString('hero', $text);
   }

@@ -2,6 +2,8 @@ parameters:
     level: 8
     paths:
         - src
+        - modules/drupal_kit_paragraphs/src/Command
+        - modules/drupal_kit_paragraphs/src/Drush
         # tests too, with a baseline (#132). phpcs has always read this tree;
         # PHPStan had not, and two tools disagreeing on what counts as code is
         # how the interface defect in #131 survived. The baseline is a ratchet,

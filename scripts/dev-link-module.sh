@@ -51,6 +51,7 @@ find . -maxdepth 1 -mindepth 1 \
   -not -name 'LICENSE' \
   -not -name 'README.md' \
   -not -name 'phpstan.neon' \
+  -not -name 'phpstan.drush-15.neon' \
   -not -name 'phpunit.xml.dist' \
   -not -name 'composer.lock' \
   -not -name 'coverage.xml' \

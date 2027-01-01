@@ -1,0 +1,10 @@
+# The analysis with Drush 15. The classes of Drush 13 do not exist there, so the
+# files that use them are left out.
+includes:
+    - phpstan.neon
+
+parameters:
+    excludePaths:
+        - src/Drush
+        - modules/drupal_kit_paragraphs/src/Drush
+        - tests/src/Unit/Command/DrushCommandDiscoveryTest.php
