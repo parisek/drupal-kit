@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\drupal_kit\Unit\Plugin\Filter;
 
+use Drupal\Core\Cache\Context\CacheContextsManager;
+use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Drupal\drupal_kit\Plugin\Filter\FilterLinks;
 use Drupal\filter\FilterProcessResult;
@@ -28,6 +30,14 @@ class FilterLinksTest extends TestCase {
   protected function setUp(): void {
     parent::setUp();
 
+    // FilterProcessResult::addCacheContexts() validates its tokens through
+    // \Drupal::service('cache_contexts_manager').
+    $cache_contexts_manager = $this->createMock(CacheContextsManager::class);
+    $cache_contexts_manager->method('assertValidTokens')->willReturn(TRUE);
+    $container = new ContainerBuilder();
+    $container->set('cache_contexts_manager', $cache_contexts_manager);
+    \Drupal::setContainer($container);
+
     $request = Request::create('https://example.com/', 'GET');
     $stack = new RequestStack();
     $stack->push($request);
@@ -38,6 +48,27 @@ class FilterLinksTest extends TestCase {
       ['provider' => 'drupal_kit'],
       $stack,
     );
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function tearDown(): void {
+    if (\Drupal::hasContainer()) {
+      \Drupal::unsetContainer();
+    }
+    parent::tearDown();
+  }
+
+  /**
+   * The host of the site decides the target, so the cache must vary by it.
+   *
+   * @covers ::process
+   */
+  public function testResultVariesBySite(): void {
+    $result = $this->filter->process('<a href="https://other.com/page">link</a>', 'en');
+
+    $this->assertContains('url.site', $result->getCacheContexts());
   }
 
   /**
