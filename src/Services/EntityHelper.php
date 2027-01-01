@@ -989,6 +989,9 @@ class EntityHelper {
 
   /**
    * Get image from Media field.
+   *
+   * Media that the current user may not view is left out, as if the field did
+   * not reference it.
    */
   public function getMediaField($entity, $field_name, $params = []) {
 
@@ -1004,11 +1007,17 @@ class EntityHelper {
     if ($field instanceof FieldItemListInterface) {
       foreach ($field as $item) {
         if ($item->entity instanceof MediaInterface) {
-          $item = $item->entity;
-          $this->cacheMetadata->addCacheableDependency($item);
-          // We can translate only published media with this function.
-          if ($item->isPublished()) {
-            $item = $this->entityRepository->getTranslationFromContext($item);
+          $media = $item->entity;
+          $item = $this->entityRepository->getTranslationFromContext($media);
+          // The translation step adds the content language context to $media,
+          // so the metadata is read after it.
+          $this->cacheMetadata->addCacheableDependency($media);
+          // The access answer carries the contexts and tags it depends on. A
+          // hidden media needs them too: it may be visible to the next user.
+          $access = $item->access('view', NULL, TRUE);
+          $this->cacheMetadata->addCacheableDependency($access);
+          if (!$access->isAllowed()) {
+            continue;
           }
           $bundle = $item->bundle();
           if ($bundle === 'image') {

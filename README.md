@@ -26,7 +26,7 @@ drush en drupal_kit
 
 **Services**
 
-- `drupal_kit.entity_helper` — high-level entity loading and rendering helpers consumed by display plugins and Twig templates. Facade over the three builders below.
+- `drupal_kit.entity_helper` — high-level entity loading and rendering helpers consumed by display plugins and Twig templates. Facade over the three builders below. `getMediaField()` leaves out media that the current user may not view, so each role that sees the site needs the `view media` permission.
 - `drupal_kit.media_array_builder` — builds the documented array shapes for Media and File entities (image, SVG, video, remote video, document, Lottie).
 - `drupal_kit.menu_tree_builder` — renders a menu into the documented item shape (active trail, `field_*` enrichment, subtree scoping via `params['root']`).
 - `drupal_kit.taxonomy_tree_builder` — builds nested taxonomy term trees.
