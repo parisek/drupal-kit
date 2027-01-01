@@ -323,11 +323,14 @@ class Resizer {
    *   The source image, read for width and height.
    * @param string $focal_point_hash
    *   The hash of the focal point, or an empty string.
+   * @param list<int> $skip_widths
+   *   Widths that need no file. Checked before the file is encoded.
    *
    * @return array{src: string, width: int|string|null, height: int|string|null, exists: bool}
    *   The URL and the size of the derivative, and whether the file is there.
+   *   `exists` is FALSE for a skipped width.
    */
-  private function createVariantFile(array $variant, string $image_uri, array $image, string $focal_point_hash): array {
+  private function createVariantFile(array $variant, string $image_uri, array $image, string $focal_point_hash, array $skip_widths = []): array {
     $image_style_id = $variant['width'] . '-' . $variant['height'] . '-' . $variant['image_style'];
 
     // Include focal point hash for crop styles to regenerate on change.
@@ -347,9 +350,10 @@ class Resizer {
     $image_style->transformDimensions($dimensions, $image_uri);
 
     $derivative_uri = $image_style->buildUri($image_uri);
+    $skip = in_array((int) $dimensions['width'], $skip_widths, TRUE);
 
     return [
-      'exists' => file_exists($derivative_uri) || $image_style->createDerivative($image_uri, $derivative_uri),
+      'exists' => !$skip && (file_exists($derivative_uri) || $image_style->createDerivative($image_uri, $derivative_uri)),
       'src' => $image_style->buildUrl($image_uri),
       'width' => $dimensions['width'],
       'height' => $dimensions['height'],
@@ -434,14 +438,10 @@ class Resizer {
           $size[$side] = max(1, (int) round($variant[$side] * $factor));
         }
       }
-      if ($size === $variant) {
-        continue;
-      }
 
-      $file = $this->createVariantFile($size, $image_uri, $image, $focal_point_hash);
-      $width = (int) $file['width'];
-      if ($file['exists'] && $width > 0) {
-        $files[$width] ??= $file['src'];
+      $file = $this->createVariantFile($size, $image_uri, $image, $focal_point_hash, [0, ...array_keys($files)]);
+      if ($file['exists']) {
+        $files[(int) $file['width']] = $file['src'];
       }
     }
     if (count($files) === 1) {

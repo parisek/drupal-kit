@@ -106,6 +106,17 @@ class ResizerSrcsetKernelTest extends ResizerKernelTestBase {
   }
 
   /**
+   * A size whose width is already in the list writes no file.
+   */
+  public function testRepeatedWidthWritesNoFile(): void {
+    $this->setFactors([0.5, 2]);
+
+    Resizer::resizer($this->createImage(300, 200), [['600', '', '']]);
+
+    $this->assertSame(['600-0-default'], array_values(array_diff((array) scandir('public://styles'), ['.', '..'])));
+  }
+
+  /**
    * An unknown source size gives no list: a file could be an enlargement.
    */
   public function testNoListForUnknownSourceSize(): void {
