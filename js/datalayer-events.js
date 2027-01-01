@@ -30,7 +30,8 @@
       }
     });
 
-    element.className.split(/\s+/).forEach(function (name) {
+    // className is not a string on an SVG element; classList works on both.
+    Array.prototype.forEach.call(element.classList, function (name) {
       if (name.indexOf(PREFIX) !== 0) {
         return;
       }
