@@ -116,15 +116,28 @@ final class TranslationModes {
    * Returns the language that a language takes its paragraphs from.
    *
    * @return string|null
-   *   The language code; NULL in the other modes, and when the page does not
-   *   have that language any more.
+   *   The language code; NULL in the other modes, when the page does not have
+   *   that language any more, and when hiddenSource() names it. The language
+   *   then shows the shared paragraphs.
    */
   public function source(NodeInterface $translation): ?string {
-    if ($this->mode($translation) !== self::TAKE) {
-      return NULL;
-    }
-    $source = self::value($translation, self::SOURCE);
-    return $source !== NULL && $translation->hasTranslation($source) ? $source : NULL;
+    $source = $this->storedSource($translation);
+    return $source !== NULL && self::maySee($translation, $source) ? $source : NULL;
+  }
+
+  /**
+   * Returns the source that a language does not show, because it may not.
+   *
+   * A published language does not show a source that is not published. The
+   * link stays, and works again when the source is published. All languages
+   * are one node, so its cache tag covers both changes.
+   *
+   * @return string|null
+   *   The language code, or NULL when nothing is hidden.
+   */
+  public function hiddenSource(NodeInterface $translation): ?string {
+    $source = $this->storedSource($translation);
+    return $source !== NULL && !self::maySee($translation, $source) ? $source : NULL;
   }
 
   /**
@@ -157,8 +170,9 @@ final class TranslationModes {
    *   The language to take the paragraphs from, only for TAKE.
    *
    * @return \Drupal\drupal_kit_paragraphs_i18n\ModeChange
-   *   What changes. The caller checks access, and saves the node in it as a
-   *   new revision, so that the old state stays reachable.
+   *   What changes. The caller checks access: "update" on the language, and
+   *   "view" on the language whose paragraphs it takes or copies. It saves the
+   *   node in it as a new revision, so that the old state stays reachable.
    *
    * @throws \Drupal\drupal_kit_paragraphs_i18n\ModeException
    *   When the model does not allow the switch.
@@ -220,10 +234,28 @@ final class TranslationModes {
   public function resetLostSources(NodeInterface $node): void {
     foreach (array_keys($node->getTranslationLanguages()) as $langcode) {
       $translation = $node->getTranslation($langcode);
-      if ($this->mode($translation) === self::TAKE && $this->source($translation) === NULL) {
+      if ($this->mode($translation) === self::TAKE && $this->storedSource($translation) === NULL) {
         $translation->set(self::MODE, self::SHARE)->set(self::SOURCE, NULL);
       }
     }
+  }
+
+  /**
+   * Returns the source that the field names, when the page has it.
+   */
+  private function storedSource(NodeInterface $translation): ?string {
+    if ($this->mode($translation) !== self::TAKE) {
+      return NULL;
+    }
+    $source = self::value($translation, self::SOURCE);
+    return $source !== NULL && $translation->hasTranslation($source) ? $source : NULL;
+  }
+
+  /**
+   * Says whether a language may show the paragraphs of another one.
+   */
+  private static function maySee(NodeInterface $translation, string $source): bool {
+    return !$translation->isPublished() || $translation->getTranslation($source)->isPublished();
   }
 
   /**
@@ -249,7 +281,7 @@ final class TranslationModes {
   }
 
   /**
-   * Refuses a source that is missing, or that makes a chain of languages.
+   * Refuses a source that is missing, hidden, or makes a chain of languages.
    */
   private function checkSource(NodeInterface $node, string $langcode, string $mode, ?string $source): void {
     if ($mode !== self::TAKE) {
@@ -261,11 +293,14 @@ final class TranslationModes {
     if ($source === NULL || $source === $langcode || !$node->hasTranslation($source)) {
       throw new ModeException(ModeException::WRONG_SOURCE, new TranslatableMarkup('Choose another language of this page to take the paragraphs from.'));
     }
+    if (!self::maySee($node->getTranslation($langcode), $source)) {
+      throw new ModeException(ModeException::WRONG_SOURCE, new TranslatableMarkup('The language %langcode is not published, and a published language cannot show its paragraphs. Publish it first.', ['%langcode' => $source]));
+    }
     if ($this->mode($node->getTranslation($source)) === self::TAKE) {
       throw new ModeException(ModeException::WRONG_SOURCE, new TranslatableMarkup('The language %langcode shows the paragraphs of another language itself. Choose that one.', ['%langcode' => $source]));
     }
     foreach (array_keys($node->getTranslationLanguages()) as $other) {
-      if ($other !== $langcode && $this->source($node->getTranslation($other)) === $langcode) {
+      if ($other !== $langcode && $this->storedSource($node->getTranslation($other)) === $langcode) {
         throw new ModeException(ModeException::TAKEN, new TranslatableMarkup('The language %langcode shows the paragraphs of this language. Switch it first.', ['%langcode' => $other]));
       }
     }

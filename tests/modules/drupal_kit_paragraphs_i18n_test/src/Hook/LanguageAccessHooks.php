@@ -11,7 +11,7 @@ use Drupal\Core\State\StateInterface;
 use Drupal\node\NodeInterface;
 
 /**
- * Denies the update of the languages that the state names.
+ * Denies the update and the view of the languages that the state names.
  */
 final class LanguageAccessHooks {
 
@@ -24,8 +24,9 @@ final class LanguageAccessHooks {
    */
   #[Hook('node_access')]
   public function nodeAccess(NodeInterface $node, string $operation): AccessResultInterface {
-    $denied = $this->state->get('drupal_kit_paragraphs_i18n_test.denied', []);
-    return AccessResult::forbiddenIf($operation === 'update' && in_array($node->language()->getId(), $denied, TRUE))->setCacheMaxAge(0);
+    $key = ['update' => 'denied', 'view' => 'hidden'][$operation] ?? NULL;
+    $denied = $key === NULL ? [] : $this->state->get("drupal_kit_paragraphs_i18n_test.$key", []);
+    return AccessResult::forbiddenIf(in_array($node->language()->getId(), $denied, TRUE))->setCacheMaxAge(0);
   }
 
 }

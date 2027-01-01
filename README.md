@@ -739,10 +739,24 @@ The renderer must ask the service which paragraphs to show:
 ```php
 use Drupal\drupal_kit_paragraphs_i18n\TranslationModes;
 
-$paragraphs = \Drupal::service(TranslationModes::class)->shown($node);
+$modes = \Drupal::service(TranslationModes::class);
+$paragraphs = array_filter($modes->shown($node), static fn ($paragraph) => $paragraph->isPublished());
 ```
 
-Each paragraph comes in the language to show. In the mode `source` that is not the language of the page, so render what is inside a paragraph in the language `source($node)` too. A paragraph whose type has no translations comes as it is, in every language.
+`shown()` also returns the unpublished paragraphs, because the admin pages need them. So a renderer must leave them out, as `EntityHelper::getEntityReferenceField()` does.
+
+Each paragraph comes in the language to show. In the mode `source` that is not the language of the page, so read what is inside a paragraph in that language too:
+
+```php
+$children = $fields->getEntityReferenceField($paragraph, 'items', [
+  'return_format' => 'array',
+  'langcode' => $modes->source($node),
+]);
+```
+
+Without `langcode`, or with NULL, the children come in the current content language. `mapFields()` and the components of `drupal_kit_paragraphs` do not know the source, so with them the children stay in the language of the page: map such a field by hand. A paragraph whose type has no translations comes as it is, in every language.
+
+A published language never shows a source that is not published. The switch refuses it. When the source is unpublished later, the language shows the shared paragraphs until the source is published again, and the tab says so. The tab also refuses to take or copy the paragraphs of a language that the user may not view. Code that calls `change()` must check that access itself.
 
 Limits: the switch works on the whole list, not on one paragraph. The default language always shows the shared list. A new translation starts with `default`. A language with an unpublished draft cannot switch. On a page with a workflow the switch keeps the state of the page, so the user needs a transition that allows it.
 

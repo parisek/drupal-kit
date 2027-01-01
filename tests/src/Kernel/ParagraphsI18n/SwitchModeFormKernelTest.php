@@ -139,6 +139,59 @@ final class SwitchModeFormKernelTest extends ParagraphsI18nKernelTestBase {
   }
 
   /**
+   * A source that the user may not view gives its paragraphs in no mode.
+   */
+  public function testSourceThatTheUserMayNotView(): void {
+    $this->enableModules(['drupal_kit_paragraphs_i18n_test']);
+    $node = $this->createPage();
+    $take = ['mode' => TranslationModes::TAKE, 'source' => 'at'];
+    $state = $this->submit($node, new FormState(), 'Show what changes', $take);
+    $this->assertSame([], $state->getErrors());
+    $this->assertArrayHasKey('submit', $this->preview($node, $state)['actions']);
+
+    $this->hide(['at']);
+    $refused = $this->submit($node, new FormState(), 'Show what changes', $take);
+    $this->assertStringContainsString('at', (string) $refused->getErrors()['source']);
+    // The right can go while the preview is open.
+    $form = $this->preview($node, $state);
+    $this->assertArrayHasKey('refused', $form);
+    $this->assertArrayNotHasKey('submit', $form['actions']);
+    // A browser can still send the button of the form that it has.
+    $sent = (new FormState())->setStorage($state->getStorage());
+    SwitchModeForm::create($this->container)->validateSwitch($form, $sent);
+    $this->assertNotSame([], $sent->getErrors());
+
+    // A copy of what the language shows would carry the hidden texts too.
+    $node = $this->saveRevision($this->modes->change($node, 'de', TranslationModes::TAKE, 'at')->node);
+    $modify = ['mode' => TranslationModes::MODIFY];
+    $this->assertArrayHasKey('mode', $this->submit($node, new FormState(), 'Show what changes', $modify)->getErrors());
+    $this->assertSame([], $this->submit($node, new FormState(), 'Show what changes', ['mode' => TranslationModes::SHARE])->getErrors());
+    $this->hide([]);
+    $this->assertSame([], $this->submit($node, new FormState(), 'Show what changes', $modify)->getErrors());
+  }
+
+  /**
+   * An unpublished source is refused, and the pages say why it does not show.
+   */
+  public function testUnpublishedSource(): void {
+    $node = $this->createPage();
+    $taken = $this->saveRevision($this->modes->change($node, 'de', TranslationModes::TAKE, 'at')->node);
+    $taken->getTranslation('at')->setUnpublished();
+    $node = $this->saveRevision($taken);
+
+    $html = $this->request('/node/' . $node->id() . '/paragraph-languages');
+    $this->assertStringContainsString('Shared paragraphs, because the language at is not published', $html);
+    $form = $this->preview($node, new FormState());
+    $this->assertStringContainsString('at', (string) $form['hidden_source']['#markup']);
+
+    $state = $this->submit($node, new FormState(), 'Show what changes', [
+      'mode' => TranslationModes::TAKE,
+      'source' => 'at',
+    ]);
+    $this->assertStringContainsString('not published', (string) $state->getErrors()['source']);
+  }
+
+  /**
    * A change between the two steps stops the switch.
    */
   public function testChangeBetweenTheSteps(): void {
@@ -295,6 +348,17 @@ final class SwitchModeFormKernelTest extends ParagraphsI18nKernelTestBase {
       $access[] = Url::fromRoute('drupal_kit_paragraphs_i18n.switch', ['node' => $node->id(), 'langcode' => $langcode])->access($account);
     }
     $this->assertSame($expected, $access);
+  }
+
+  /**
+   * Denies the view of some languages, and of no other one.
+   *
+   * @param list<string> $langcodes
+   *   The languages.
+   */
+  private function hide(array $langcodes): void {
+    $this->container->get('state')->set('drupal_kit_paragraphs_i18n_test.hidden', $langcodes);
+    $this->container->get('entity_type.manager')->getAccessControlHandler('node')->resetCache();
   }
 
   /**

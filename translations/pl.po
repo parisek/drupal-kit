@@ -159,6 +159,18 @@ msgstr "Źródło ma tylko język, który pokazuje akapity innego języka."
 msgid "Choose another language of this page to take the paragraphs from."
 msgstr "Wybierz inny język tej strony, z którego mają pochodzić akapity."
 
+msgid "The language %langcode is not published, and a published language cannot show its paragraphs. Publish it first."
+msgstr "Język %langcode nie jest opublikowany, a opublikowany język nie może pokazywać jego akapitów. Najpierw go opublikuj."
+
+msgid "Shared paragraphs, because the language @langcode is not published"
+msgstr "Wspólne akapity, ponieważ język @langcode nie jest opublikowany"
+
+msgid "This language takes its paragraphs from the language %langcode, which is not published. Until it is, the shared paragraphs show."
+msgstr "Ten język przejmuje akapity z języka %langcode, który nie jest opublikowany. Do czasu publikacji pokazywane są wspólne akapity."
+
+msgid "You may not view this page in the language %langcode, so you cannot use its paragraphs."
+msgstr "Nie możesz wyświetlić tej strony w języku %langcode, więc nie możesz użyć jej akapitów."
+
 msgid "The language %langcode shows the paragraphs of another language itself. Choose that one."
 msgstr "Język %langcode sam pokazuje akapity innego języka. Wybierz tamten."
 

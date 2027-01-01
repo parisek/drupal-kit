@@ -1715,10 +1715,15 @@ class EntityHelper {
 
   /**
    * Get Entity Reference field.
+   *
+   * $params takes 'return_format' ('array' always gives an array) and
+   * 'langcode' (the language of the entities; without it they come in the
+   * current content language).
    */
   public function getEntityReferenceField($entity, $field_name, $params = []) {
 
     $items = [];
+    $langcode = $params['langcode'] ?? NULL;
 
     $exemptions = [];
     if (interface_exists(ProductInterface::class)) {
@@ -1737,7 +1742,7 @@ class EntityHelper {
         if ($item instanceof EntityPublishedInterface) {
           // Check if default language is published.
           if ($item->isPublished()) {
-            $item = $this->entityRepository->getTranslationFromContext($item);
+            $item = $this->entityRepository->getTranslationFromContext($item, $langcode);
             // We need to check if translation is also published.
             if ($item->isPublished()) {
               $items[] = $item;
@@ -1745,7 +1750,7 @@ class EntityHelper {
           }
         }
         elseif ($item instanceof UserInterface) {
-          $item = $this->entityRepository->getTranslationFromContext($item);
+          $item = $this->entityRepository->getTranslationFromContext($item, $langcode);
           $items[] = $item;
         }
       }
