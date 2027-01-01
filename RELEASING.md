@@ -161,7 +161,7 @@ The documented return shapes of `EntityHelper` getters and the builders (image a
 
 ### Events and config objects
 
-The events a project subscribes to: the names in `DataLayerEvents` (`COLLECT`, `LEAD`), and the public methods of `DataLayerCollectEvent` and `DataLayerLeadEvent`. The settings a site writes: the keys and accepted values of `drupal_kit.datalayer` and of `drupal_kit.menu_locations`, and the flags in `drupal_kit.feature_flags`.
+The events a project subscribes to: the names in `DataLayerEvents` (`COLLECT`, `LEAD`), and the public methods of `DataLayerCollectEvent` and `DataLayerLeadEvent`. The settings a site writes: the keys and accepted values of `drupal_kit.datalayer`, of `drupal_kit.menu_locations` and of `drupal_kit.resizer`, and the flags in `drupal_kit.feature_flags`.
 
 - **Adding** an event, a public method on an event, a settings key, or an accepted value → MINOR
 - **Renaming/removing** an event or method, removing or renaming a key, or changing what a value means → MAJOR

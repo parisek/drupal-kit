@@ -78,6 +78,49 @@ missing file or a broken one arrives with neither.
 The same call shape works in [`parisek/timber-kit`](https://github.com/parisek/timber-kit)
 and in the styleguide preview, so one template renders on every stack.
 
+### Several files per variant (`srcset`)
+
+`|resizer` writes one file per variant. So a picture is soft on a dense display, or larger than a small slot needs. A list of factors adds files of the same cut. It ships empty, and then the output does not change:
+
+```yaml
+# drupal_kit.resizer
+srcset: [0.5, 2]
+```
+
+A variant then gains `srcset`. `src`, `width` and `height` still describe the file of the variant:
+
+```php
+[
+  'src' => '…/styles/600-400-crop/public/photo.jpg.avif',
+  'type' => 'image/avif',
+  'width' => 600,
+  'height' => 400,
+  'media' => '',
+  'srcset' => [
+    ['src' => '…/styles/300-200-crop/public/photo.jpg.avif', 'width' => 300],
+    ['src' => '…/styles/600-400-crop/public/photo.jpg.avif', 'width' => 600],
+    ['src' => '…/styles/1200-800-crop/public/photo.jpg.avif', 'width' => 1200],
+  ],
+]
+```
+
+The template prints the list. A template that does not know the key shows the same picture as before:
+
+```twig
+<source
+  srcset="{{ image.srcset ? image.srcset|map(f => f.src ~ ' ' ~ f.width ~ 'w')|join(', ') : image.src }}"
+  {% if image.srcset %}sizes="auto, 100vw"{% endif %}
+  type="{{ image.type }}" media="{{ image.media }}">
+```
+
+`sizes="auto"` works only on a lazy image whose width does not come from the file. Any other image needs a `sizes` value that describes its slot.
+
+- An additional file never enlarges its source. A factor above the source stops at the source, so a 1000 px upload at a 600 px variant gives 300, 600 and 1000.
+- There is no list for `smart_crop`, for an image of unknown size, for the original at the end of the result, and for a source that only the origin of Stage File Proxy has.
+- The first render after a change writes the additional files, and the `styles` directory grows with them. Rebuild the cache after the change, because cached pages keep the old markup.
+
+[`parisek/timber-kit`](https://github.com/parisek/timber-kit) gives the same list, so one template serves both.
+
 ### Template errors and `|date`
 
 `component_*()` and `page_*()` render `@component/<name>/<name>.twig` or `@page/<name>/<name>.twig`. When that fails, the function writes an error to the `drupal_kit` log channel, with the template path and the exception. The page renders on.
