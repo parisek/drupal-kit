@@ -8,6 +8,10 @@ All notable changes to this project are documented in this file. The format foll
 
 - **The resizer can write several files per variant** — the new setting `drupal_kit.resizer:srcset` is a list of factors of the variant size, for example `[0.5, 2]`. A variant then gains `srcset`, a list of `src` and `width` that a template prints with `w` descriptors. No additional file enlarges its source. The setting is empty by default, and then the output does not change. An update function installs it on existing sites. The contract is the one of `parisek/timber-kit` 1.76.0.
 
+### Fixed
+
+- **The resizer leaves an image of another host alone** — it looked only at the path of an address. So an image of another Drupal site, for example `https://other.example/sites/default/files/photo.jpg`, became the local `photo.jpg` when this site had a file of that name. The host must now be the one that Drupal gives to the public files, also with a CDN or `file_public_base_url`. Any other host gives only the original image. **Check your templates:** an absolute address on a second domain of the same site, such as `www` against no `www`, no longer gets variants. An address without a host, and the address from `EntityHelper`, work as before.
+
 ## [3.8.0] — 2027-01-01
 
 ### Added

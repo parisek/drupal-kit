@@ -65,6 +65,7 @@ services:
       - "@module_handler"
       - "@entity_type.manager"
       - "@config.factory"
+      - "@file_url_generator"
       # Optional — NULL without the focal_point module, which is the whole
       # point: getFocalPointHash() guards on having received this, not on
       # moduleExists().

@@ -7,6 +7,7 @@ namespace Drupal\drupal_kit\Services;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupal\Core\File\FileUrlGeneratorInterface;
 use Drupal\Core\ImageToolkit\ImageToolkitManager;
 use Drupal\file\FileInterface;
 use Drupal\image\Entity\ImageStyle;
@@ -55,6 +56,7 @@ class Resizer {
     protected ModuleHandlerInterface $moduleHandler,
     protected EntityTypeManagerInterface $entityTypeManager,
     protected ConfigFactoryInterface $configFactory,
+    protected FileUrlGeneratorInterface $fileUrlGenerator,
     protected ?object $focalPointManager = NULL,
   ) {}
 
@@ -261,7 +263,7 @@ class Resizer {
     // Sort array by media value (descending).
     usort($variants, fn(array $a, array $b): int => $b['media'] <=> $a['media']);
 
-    $src = parse_url($default_image['src'], PHP_URL_PATH);
+    $src = (string) parse_url($default_image['src'], PHP_URL_PATH);
     if (str_starts_with($src, '/sites/default/files/')) {
       $image_uri = str_replace('/sites/default/files/', 'public://', $src);
 
@@ -273,7 +275,7 @@ class Resizer {
       $stage_file_proxy_origin = $this->configFactory->get('stage_file_proxy.settings')->get('origin');
       $stage_file_proxy_enabled = !empty($stage_file_proxy_origin);
 
-      if (file_exists($image_uri) || $stage_file_proxy_enabled) {
+      if ($this->isOwnHost($default_image['src'], $image_uri) && (file_exists($image_uri) || $stage_file_proxy_enabled)) {
         // Get focal point hash once per image for cache busting.
         $focal_point_hash = $this->getFocalPointHash($image_uri);
 
@@ -310,6 +312,24 @@ class Resizer {
     $result[] = $default_image;
 
     return $result;
+  }
+
+  /**
+   * Whether a source URL is on the host that serves the public files.
+   *
+   * Another Drupal site has the same path for its files, so the path alone
+   * can name a different picture here. The host comes from the URL generator
+   * and not from the request, because a CDN module or `file_public_base_url`
+   * gives the files of this site another host.
+   */
+  private function isOwnHost(string $src, string $image_uri): bool {
+    $host = parse_url($src, PHP_URL_HOST);
+    if (!is_string($host)) {
+      return TRUE;
+    }
+    $own_host = parse_url($this->fileUrlGenerator->generateAbsoluteString($image_uri), PHP_URL_HOST);
+
+    return is_string($own_host) && strcasecmp($host, $own_host) === 0;
   }
 
   /**

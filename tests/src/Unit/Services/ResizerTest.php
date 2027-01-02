@@ -5,6 +5,7 @@ namespace Drupal\Tests\drupal_kit\Unit\Services;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupal\Core\File\FileUrlGeneratorInterface;
 use Drupal\Core\ImageToolkit\ImageToolkitManager;
 use Drupal\drupal_kit\Services\Resizer;
 use PHPUnit\Framework\TestCase;
@@ -44,6 +45,7 @@ class ResizerTest extends TestCase {
       $this->createMock(ModuleHandlerInterface::class),
       $this->createMock(EntityTypeManagerInterface::class),
       $this->createMock(ConfigFactoryInterface::class),
+      $this->createMock(FileUrlGeneratorInterface::class),
     );
   }
 
