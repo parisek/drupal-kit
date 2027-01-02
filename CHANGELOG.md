@@ -8,6 +8,10 @@ All notable changes to this project are documented in this file. The format foll
 
 - **The resizer can write several files per variant** — the new setting `drupal_kit.resizer:srcset` is a list of factors of the variant size, for example `[0.5, 2]`. A variant then gains `srcset`, a list of `src` and `width` that a template prints with `w` descriptors. No additional file enlarges its source. The setting is empty by default, and then the output does not change. An update function installs it on existing sites. The contract is the one of `parisek/timber-kit` 1.76.0.
 
+### Fixed
+
+- **The resizer follows a replaced image** — a file that was replaced under its own name kept the old picture in every variant, because an existing derivative was never written again. With `srcset`, one picture could show the old and the new photo at different sizes. The resizer now writes a derivative again when its source is newer. This happens when the page renders, so a cached page shows the new picture after its cache is cleared. The address of the file does not change, so a browser or a CDN can keep the old picture until its own cache ends. After a copy of the site that sets new file times, each derivative can be written once more.
+
 ## [3.8.0] — 2027-01-01
 
 ### Added
