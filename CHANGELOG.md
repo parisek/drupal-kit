@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- **The resizer can write several files per variant** — the new setting `drupal_kit.resizer:srcset` is a list of factors of the variant size, for example `[0.5, 2]`. A variant then gains `srcset`, a list of `src` and `width` that a template prints with `w` descriptors. No additional file enlarges its source. The setting is empty by default, and then the output does not change. An update function installs it on existing sites. The contract is the one of `parisek/timber-kit` 1.76.0.
+
 ## [3.8.0] — 2027-01-01
 
 ### Added

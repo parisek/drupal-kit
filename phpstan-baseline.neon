@@ -997,7 +997,7 @@ parameters:
 			path: src/Services/Resizer.php
 
 		-
-			message: '#^Method Drupal\\drupal_kit\\Services\\Resizer\:\:resize\(\) should return array\<int, array\{src\: string, type\: string, width\: int\|string, height\: int\|string, media\?\: string, alt\?\: string, caption\?\: string, description\?\: string\}\> but returns array\{non\-empty\-array\<mixed\>\}\.$#'
+			message: '#^Method Drupal\\drupal_kit\\Services\\Resizer\:\:resize\(\) should return array\<int, array\{src\: string, type\: string, width\: int\|string\|null, height\: int\|string\|null, media\?\: string, srcset\?\: list\<array\{src\: string, width\: int\}\>, alt\?\: string, caption\?\: string, \.\.\.\}\> but returns array\{non\-empty\-array\<mixed\>\}\.$#'
 			identifier: return.type
 			count: 1
 			path: src/Services/Resizer.php
@@ -2150,7 +2150,7 @@ parameters:
 			path: tests/src/Kernel/Services/ResizerFocalPointKernelTest.php
 
 		-
-			message: '#^Cannot access offset ''src'' on array\{src\: string, type\: string, width\: int\|string, height\: int\|string, media\?\: string, alt\?\: string, caption\?\: string, description\?\: string\}\|false\.$#'
+			message: '#^Cannot access offset ''src'' on array\{src\: string, type\: string, width\: int\|string\|null, height\: int\|string\|null, media\?\: string, srcset\?\: list\<array\{src\: string, width\: int\}\>, alt\?\: string, caption\?\: string, \.\.\.\}\|false\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
 			path: tests/src/Kernel/Services/ResizerOrientationTest.php
@@ -2963,7 +2963,7 @@ parameters:
 			path: tests/src/Unit/Services/MenuTreeBuilderTest.php
 
 		-
-			message: '#^Offset ''alt'' might not exist on array\{src\: ''https\://example\.com…'', type\: ''image/jpeg'', width\: int\|string, height\: int\|string, media\?\: string, alt\?\: string, caption\?\: string, description\?\: string\}\.$#'
+			message: '#^Offset ''alt'' might not exist on array\{src\: ''https\://example\.com…'', type\: ''image/jpeg'', width\: int\|string\|null, height\: int\|string\|null, media\?\: string, srcset\?\: list\<array\{src\: string, width\: int\}\>, alt\?\: string, caption\?\: string, \.\.\.\}\.$#'
 			identifier: offsetAccess.notFound
 			count: 1
 			path: tests/src/Unit/Services/ResizerTest.php

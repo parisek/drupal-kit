@@ -28,12 +28,15 @@ class Resizer {
    * Half-width of the band around 1:1 that still counts as square.
    *
    * 0.1 means a 10 % departure from square in either direction is still
-   * square, inclusive on both edges. The number is a constant rather than a
-   * setting because this module has no configuration surface: it reads other
-   * modules' config, never its own. A consumer that needs a different band
+   * square, inclusive on both edges. A consumer that needs a different band
    * classifies the image itself and passes positional tuples.
    */
   private const ASPECT_TOLERANCE = 0.1;
+
+  /**
+   * The config object with the settings of the resizer.
+   */
+  public const CONFIG_NAME = 'drupal_kit.resizer';
 
   /**
    * Constructs a Resizer.
@@ -167,7 +170,7 @@ class Resizer {
    * @param array<int|string, mixed> $variants
    *   See resize().
    *
-   * @return array<int, array{src: string, type: string, width: int|string, height: int|string, media?: string, alt?: string, caption?: string, description?: string}>
+   * @return array<int, array{src: string, type: string, width: int|string|null, height: int|string|null, media?: string, srcset?: list<array{src: string, width: int}>, alt?: string, caption?: string, description?: string}>
    *   See resize().
    */
   public static function resizer(mixed $images, array $variants): array {
@@ -205,8 +208,10 @@ class Resizer {
    *   ratio; see self::selectVariants(). Both shapes reach the same code
    *   below, so nothing else in this method knows which one the caller used.
    *
-   * @return array<int, array{src: string, type: string, width: int|string, height: int|string, media?: string, alt?: string, caption?: string, description?: string}>
-   *   Array of image variant data for use in picture/source elements.
+   * @return array<int, array{src: string, type: string, width: int|string|null, height: int|string|null, media?: string, srcset?: list<array{src: string, width: int}>, alt?: string, caption?: string, description?: string}>
+   *   Array of image variant data for use in picture/source elements. With
+   *   factors in drupal_kit.resizer:srcset, a variant can also have `srcset`:
+   *   the same cut at several sizes, ascending, its own file included.
    */
   public function resize(mixed $images, array $variants): array {
     $result = [];
@@ -272,41 +277,31 @@ class Resizer {
         // Get focal point hash once per image for cache busting.
         $focal_point_hash = $this->getFocalPointHash($image_uri);
 
+        $factors = $this->getSrcsetFactors();
+
         foreach ($variants as $variant) {
-          $image_style_id = $variant['width'] . '-' . $variant['height'] . '-' . $variant['image_style'];
-
-          // Include focal point hash for crop styles to regenerate on change.
-          if ($variant['image_style'] === 'crop' && $focal_point_hash !== '') {
-            $image_style_id .= '-' . $focal_point_hash;
+          $file = $this->createVariantFile($variant, $image_uri, $default_image, $focal_point_hash);
+          if (!$file['exists'] && !$stage_file_proxy_enabled) {
+            continue;
           }
 
-          $image_style = ImageStyle::create(['name' => $image_style_id]);
-
-          $this->addImageEffects($image_style, $variant);
-
-          // Calculate dimensions after applying effects.
-          $dimensions = [
-            'width' => $default_image['width'],
-            'height' => $default_image['height'],
+          $format = $this->getOutputFormat();
+          $entry = [
+            'src' => $file['src'],
+            'type' => $format['mime'] ?? $default_image['type'],
+            'width' => $file['width'],
+            'height' => $file['height'],
+            'media' => $variant['media'] > 0 ? '(min-width: ' . $variant['media'] . 'px)' : '',
           ];
-          $image_style->transformDimensions($dimensions, $image_uri);
-          $variant['width'] = $dimensions['width'];
-          $variant['height'] = $dimensions['height'];
 
-          $derivative_uri = $image_style->buildUri($image_uri);
-          $success = file_exists($derivative_uri) || $image_style->createDerivative($image_uri, $derivative_uri);
-          $resize_src = $image_style->buildUrl($image_uri);
-
-          if ($success || $stage_file_proxy_enabled) {
-            $format = $this->getOutputFormat();
-            $result[] = [
-              'src' => $resize_src,
-              'type' => $format['mime'] ?? $default_image['type'],
-              'width' => $variant['width'],
-              'height' => $variant['height'],
-              'media' => $variant['media'] > 0 ? '(min-width: ' . $variant['media'] . 'px)' : '',
-            ];
+          // A file that only the origin of Stage File Proxy has gets no list:
+          // nothing says that the origin has the additional files too, and a
+          // browser that picks a missing one shows a broken image.
+          $srcset = $file['exists'] ? $this->buildSrcset($variant, $file, $factors, $image_uri, $default_image, $focal_point_hash) : [];
+          if ($srcset !== []) {
+            $entry['srcset'] = $srcset;
           }
+          $result[] = $entry;
         }
       }
     }
@@ -315,6 +310,151 @@ class Resizer {
     $result[] = $default_image;
 
     return $result;
+  }
+
+  /**
+   * Create the derivative of one variant, unless it exists.
+   *
+   * @param array{width: int, height: int, media: int, image_style: string} $variant
+   *   The variant configuration.
+   * @param string $image_uri
+   *   The URI of the source image.
+   * @param array<string, mixed> $image
+   *   The source image, read for width and height.
+   * @param string $focal_point_hash
+   *   The hash of the focal point, or an empty string.
+   * @param list<int> $skip_widths
+   *   Widths that need no file. Checked before the file is encoded.
+   *
+   * @return array{src: string, width: int|string|null, height: int|string|null, exists: bool}
+   *   The URL and the size of the derivative, and whether the file is there.
+   *   `exists` is FALSE for a skipped width.
+   */
+  private function createVariantFile(array $variant, string $image_uri, array $image, string $focal_point_hash, array $skip_widths = []): array {
+    $image_style_id = $variant['width'] . '-' . $variant['height'] . '-' . $variant['image_style'];
+
+    // Include focal point hash for crop styles to regenerate on change.
+    if ($variant['image_style'] === 'crop' && $focal_point_hash !== '') {
+      $image_style_id .= '-' . $focal_point_hash;
+    }
+
+    $image_style = ImageStyle::create(['name' => $image_style_id]);
+
+    $this->addImageEffects($image_style, $variant);
+
+    // Calculate dimensions after applying effects.
+    $dimensions = [
+      'width' => $image['width'],
+      'height' => $image['height'],
+    ];
+    $image_style->transformDimensions($dimensions, $image_uri);
+
+    $derivative_uri = $image_style->buildUri($image_uri);
+    $skip = in_array((int) $dimensions['width'], $skip_widths, TRUE);
+
+    return [
+      'exists' => !$skip && (file_exists($derivative_uri) || $image_style->createDerivative($image_uri, $derivative_uri)),
+      'src' => $image_style->buildUrl($image_uri),
+      'width' => $dimensions['width'],
+      'height' => $dimensions['height'],
+    ];
+  }
+
+  /**
+   * The usable factors of the `srcset` setting.
+   *
+   * Factor 1 is dropped: the file of the variant is always in the list. An
+   * unusable value is dropped too, so a typo costs one size and not the page.
+   *
+   * @return list<float>
+   *   Unique finite factors above 0. Empty means one file per variant.
+   */
+  private function getSrcsetFactors(): array {
+    $factors = $this->configFactory->get(self::CONFIG_NAME)->get('srcset');
+    $usable = [];
+    foreach (is_array($factors) ? $factors : [] as $factor) {
+      $factor = is_numeric($factor) ? (float) $factor : 0.0;
+      if (is_finite($factor) && $factor > 0 && $factor !== 1.0 && !in_array($factor, $usable, TRUE)) {
+        $usable[] = $factor;
+      }
+    }
+
+    return $usable;
+  }
+
+  /**
+   * The same cut at the other sizes, as a `srcset` list.
+   *
+   * No additional file enlarges its source: a factor above the source stops
+   * at it. An unknown source size gives no list, because then nothing tells
+   * an enlargement apart. `smart_crop` gives no list, because it looks for the
+   * best region in the scaled pixels, so each size can show another region.
+   *
+   * @param array{width: int, height: int, media: int, image_style: string} $variant
+   *   The variant configuration.
+   * @param array{src: string, width: int|string|null, height: int|string|null, exists: bool} $own
+   *   The file of the variant itself.
+   * @param list<float> $factors
+   *   The factors of the variant's size.
+   * @param string $image_uri
+   *   The URI of the source image.
+   * @param array<string, mixed> $image
+   *   The source image, read for width and height.
+   * @param string $focal_point_hash
+   *   The hash of the focal point, or an empty string.
+   *
+   * @return list<array{src: string, width: int}>
+   *   The files by width, ascending, the own file included. Empty when there
+   *   is no additional file.
+   */
+  private function buildSrcset(array $variant, array $own, array $factors, string $image_uri, array $image, string $focal_point_hash): array {
+    $source_width = (int) $image['width'];
+    $source_height = (int) $image['height'];
+    if ($factors === [] || $source_width <= 0 || $source_height <= 0 || (int) $own['width'] <= 0 || $variant['image_style'] === 'smart_crop') {
+      return [];
+    }
+
+    $ratios = [];
+    if ($variant['width'] > 0) {
+      $ratios[] = $source_width / $variant['width'];
+    }
+    if ($variant['height'] > 0) {
+      $ratios[] = $source_height / $variant['height'];
+    }
+    if ($ratios === []) {
+      return [];
+    }
+    // A crop fills its box, so the first side of the source that runs out is
+    // the limit. The other styles fit the image into the box, so the side that
+    // decides the scale is the limit.
+    $limit = $variant['image_style'] === 'crop' ? min($ratios) : max($ratios);
+
+    $files = [(int) $own['width'] => $own['src']];
+    foreach ($factors as $factor) {
+      $factor = min($factor, $limit);
+      $size = $variant;
+      foreach (['width', 'height'] as $side) {
+        if ($variant[$side] > 0) {
+          $size[$side] = max(1, (int) round($variant[$side] * $factor));
+        }
+      }
+
+      $file = $this->createVariantFile($size, $image_uri, $image, $focal_point_hash, [0, ...array_keys($files)]);
+      if ($file['exists']) {
+        $files[(int) $file['width']] = $file['src'];
+      }
+    }
+    if (count($files) === 1) {
+      return [];
+    }
+
+    ksort($files);
+    $srcset = [];
+    foreach ($files as $width => $src) {
+      $srcset[] = ['src' => $src, 'width' => $width];
+    }
+
+    return $srcset;
   }
 
   /**

@@ -143,3 +143,18 @@ function drupal_kit_post_update_feature_flag_front_page_per_language(): string {
 
   return $log ? implode(' ', $log) : 'The front page feature is already declared. Nothing to do.';
 }
+
+/**
+ * Installs the settings of the resizer, with no additional sizes.
+ *
+ * config/install only runs on a fresh install. An empty list keeps one file
+ * per variant, as before. A value a site already set stays.
+ */
+function drupal_kit_post_update_resizer_settings(): string {
+  $settings = \Drupal::configFactory()->getEditable('drupal_kit.resizer');
+  if (!$settings->isNew()) {
+    return 'drupal_kit.resizer already exists. Nothing to do.';
+  }
+  $settings->setData(['srcset' => []])->save();
+  return 'Installed drupal_kit.resizer.';
+}
