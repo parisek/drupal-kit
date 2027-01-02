@@ -353,11 +353,31 @@ class Resizer {
     $skip = in_array((int) $dimensions['width'], $skip_widths, TRUE);
 
     return [
-      'exists' => !$skip && (file_exists($derivative_uri) || $image_style->createDerivative($image_uri, $derivative_uri)),
+      'exists' => !$skip && (self::isFresh($derivative_uri, $image_uri) || $image_style->createDerivative($image_uri, $derivative_uri)),
       'src' => $image_style->buildUrl($image_uri),
       'width' => $dimensions['width'],
       'height' => $dimensions['height'],
     ];
+  }
+
+  /**
+   * Whether a derivative exists and is not older than its source.
+   *
+   * Core deletes the derivatives of saved image styles when a file changes.
+   * The styles of this class are never saved, so core does not know them, and
+   * a source that is replaced under its own name would keep its old picture.
+   *
+   * A source time in the future does not count: each render would write the
+   * file again until that time comes. A missing time does not count either,
+   * which is also the case of a source that only Stage File Proxy can reach.
+   */
+  private static function isFresh(string $derivative_uri, string $image_uri): bool {
+    if (!file_exists($derivative_uri)) {
+      return FALSE;
+    }
+    $source_time = file_exists($image_uri) ? filemtime($image_uri) : FALSE;
+
+    return $source_time === FALSE || $source_time > time() || filemtime($derivative_uri) >= $source_time;
   }
 
   /**
